@@ -1,0 +1,25 @@
+# Patent-to-Price Gap
+
+This repository implements a point-in-time asset-pricing pipeline for technological novelty, patent-stock obsolescence, and market underreaction.
+
+The public repo is code-first and data-safe. Raw WRDS extracts, public patent bulk files, model checkpoints, and credentials stay out of Git. Reproducibility is carried through schema maps, manifests, command-line stages, synthetic tests, and non-sensitive figures.
+
+## Workflow
+
+```mermaid
+flowchart TD
+    A["WRDS schema audit"] --> B["Raw WRDS extraction"]
+    B --> C["Monthly and event panels"]
+    C --> D["Patent text and CPC enrichment"]
+    D --> E["Patent embeddings"]
+    E --> F["Technology-space features"]
+    F --> G["Baselines and ML"]
+    F --> H["Patent-set encoder"]
+    G --> I["Backtests and factor alpha"]
+    H --> I
+    I --> J["Figure pack and docs"]
+```
+
+## Current Empirical Boundary
+
+WRDS patent coverage available in this account is 2011-2019 and does not include patent text or CPC fields. The full proposal therefore depends on the external PatentsView/USPTO enrichment stage for the semantic technology-space tests.

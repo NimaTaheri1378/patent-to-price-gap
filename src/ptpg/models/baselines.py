@@ -19,9 +19,16 @@ FEATURES = [
     "innovation_signal",
     "grant_count",
     "grant_value_surprise",
+    "embedded_grant_count",
+    "embedding_grant_value",
+    "novelty_self",
+    "novelty_market",
     "novelty_self_proxy",
+    "crowding_local",
     "patent_stock_value",
+    "obsolescence_hazard",
     "obsolescence_hazard_proxy",
+    "cpc_breadth",
     "log_me",
     "momentum_12_2",
     "reversal_1",
@@ -32,8 +39,13 @@ FEATURES = [
     "leverage",
     "term_spread_10y2y",
     "credit_spread_baa_aaa",
+    "vix_mean",
+    "analyst_coverage",
+    "analyst_dispersion",
     "novelty_x_real_rate",
     "obsolescence_x_credit",
+    "innovation_x_vix",
+    "innovation_x_attention",
 ]
 
 
@@ -43,7 +55,9 @@ def _safe_spearman(a, b) -> float | None:
 
 
 def _load_panel(root) -> pd.DataFrame:
-    panel = pd.read_parquet(root / "data" / "processed" / "monthly_panel.parquet")
+    enriched = root / "data" / "processed" / "monthly_panel_enriched.parquet"
+    panel_path = enriched if enriched.exists() else root / "data" / "processed" / "monthly_panel.parquet"
+    panel = pd.read_parquet(panel_path)
     panel["month"] = pd.to_datetime(panel["month"])
     for col in FEATURES + ["excess_next_ret", "next_ret"]:
         if col in panel.columns:
@@ -76,9 +90,10 @@ def _decile_backtest(panel: pd.DataFrame) -> pd.DataFrame:
 
 def _fama_macbeth(panel: pd.DataFrame) -> pd.DataFrame:
     rows = []
-    use = ["excess_next_ret", *FEATURES]
+    features = [c for c in FEATURES if c in panel.columns]
+    use = ["excess_next_ret", *features]
     for month, g in panel[use + ["month"]].dropna(subset=["excess_next_ret", "innovation_signal"]).groupby("month"):
-        xcols = [c for c in FEATURES if c in g.columns and g[c].notna().sum() >= 20 and g[c].nunique(dropna=True) > 1]
+        xcols = [c for c in features if g[c].notna().sum() >= 20 and g[c].nunique(dropna=True) > 1]
         g = g.dropna(subset=xcols)
         if len(g) < max(40, len(xcols) * 4) or not xcols:
             continue

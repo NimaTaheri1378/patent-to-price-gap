@@ -181,9 +181,47 @@ def _add_factors_macro(panel: pd.DataFrame, root: Path) -> pd.DataFrame:
 
     out = panel.merge(ff[["month", "mktrf", "smb", "hml", "rmw", "cma", "rf", "umd"]], on="month", how="left")
     out = out.merge(rates[["month", "gs5", "gs10", "fii5", "term_spread_10y2y", "credit_spread_baa_aaa", "reaintratrearat10y"]], on="month", how="left")
+    try:
+        vix = read_dataset(root, "cboe_vix_daily")
+        vix["month"] = month_end(vix["date"])
+        vix = to_numeric(vix, ["vix", "vixo", "vixh", "vixl", "vxo"])
+        vix_m = (
+            vix.groupby("month")
+            .agg(vix_mean=("vix", "mean"), vix_last=("vix", "last"), vix_high=("vixh", "max"))
+            .reset_index()
+        )
+        out = out.merge(vix_m, on="month", how="left")
+    except Exception:
+        out["vix_mean"] = np.nan
+        out["vix_last"] = np.nan
+        out["vix_high"] = np.nan
+    try:
+        ibes = read_dataset(root, "ibes_eps_summary")
+        ibes["month"] = month_end(ibes["statpers"])
+        ibes = to_numeric(ibes, ["numest", "meanest", "stdev", "actual"])
+        ibes["ticker_key"] = ibes["ticker"].astype(str).str.upper().str.strip()
+        ibes["ibes_dispersion"] = ibes["stdev"] / ibes["meanest"].abs().replace(0, np.nan)
+        ibes["ibes_surprise"] = (ibes["actual"] - ibes["meanest"]) / ibes["meanest"].abs().replace(0, np.nan)
+        ibes_m = (
+            ibes.groupby(["ticker_key", "month"])
+            .agg(
+                analyst_coverage=("numest", "max"),
+                analyst_dispersion=("ibes_dispersion", "mean"),
+                eps_surprise=("ibes_surprise", "last"),
+            )
+            .reset_index()
+        )
+        out["ticker_key"] = out["ticker"].astype(str).str.upper().str.strip()
+        out = out.merge(ibes_m, on=["ticker_key", "month"], how="left").drop(columns=["ticker_key"])
+    except Exception:
+        out["analyst_coverage"] = np.nan
+        out["analyst_dispersion"] = np.nan
+        out["eps_surprise"] = np.nan
     out["excess_next_ret"] = out["next_ret"] - out["rf"].fillna(0)
     out["novelty_x_real_rate"] = out["novelty_self_proxy"].fillna(0) * out["fii5"].fillna(out["reaintratrearat10y"])
     out["obsolescence_x_credit"] = out["obsolescence_hazard_proxy"].fillna(0) * out["credit_spread_baa_aaa"].fillna(0)
+    out["innovation_x_vix"] = out["innovation_signal"].fillna(0) * out["vix_mean"].fillna(out["vix_last"]).fillna(0)
+    out["innovation_x_attention"] = out["innovation_signal"].fillna(0) * out["analyst_coverage"].fillna(0)
     return out
 
 

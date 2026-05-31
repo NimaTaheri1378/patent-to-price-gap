@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "Patent-to-Price Gap"
+message: "If you use this research code, please cite the repository."
+type: software
+authors:
+  - family-names: Taheri
+    given-names: Nima
+date-released: 2026-05-31
+version: 0.1.0
+license: MIT

@@ -1,0 +1,26 @@
+name: patent-to-price-gap
+channels:
+  - conda-forge
+  - pytorch
+dependencies:
+  - python>=3.10
+  - pip
+  - numpy
+  - pandas
+  - pyarrow
+  - scipy
+  - scikit-learn
+  - statsmodels
+  - matplotlib
+  - plotly
+  - pyyaml
+  - psycopg2
+  - pytorch
+  - pip:
+      - wrds
+      - lightgbm
+      - optuna
+      - transformers
+      - sentence-transformers
+      - shap
+      - pytest

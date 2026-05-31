@@ -35,7 +35,8 @@ class PatentStateNet(nn.Module):
 def run_train_gpu_encoder(root: str | None = None, epochs: int = 20, batch_size: int = 4096) -> dict[str, Any]:
     paths = load_paths(root)
     manifest = base_manifest(paths.root, "train-gpu-encoder")
-    panel = pd.read_parquet(paths.processed / "monthly_panel.parquet")
+    enriched = paths.processed / "monthly_panel_enriched.parquet"
+    panel = pd.read_parquet(enriched if enriched.exists() else paths.processed / "monthly_panel.parquet")
     panel["month"] = pd.to_datetime(panel["month"])
     data = panel.dropna(subset=["excess_next_ret"]).sort_values("month").copy()
     data["excess_next_ret"] = pd.to_numeric(data["excess_next_ret"], errors="coerce")

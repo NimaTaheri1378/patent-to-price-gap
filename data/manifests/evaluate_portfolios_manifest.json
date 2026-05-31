@@ -1,0 +1,30 @@
+{
+  "alpha_output": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/factor_alpha.parquet",
+  "command": "evaluate-portfolios",
+  "cost_bps": [
+    5,
+    10,
+    25,
+    50
+  ],
+  "cost_output": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/transaction_cost_frontier.parquet",
+  "created_utc": "2026-05-31T22:57:28+00:00",
+  "decile_output": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/portfolio_deciles.parquet",
+  "decile_rows": 102,
+  "git_sha": null,
+  "gross_stats": {
+    "hit_rate": 0.4411764705882353,
+    "max_drawdown": -0.2574170368104691,
+    "mean": -0.03275303862242551,
+    "sharpe": -0.8382003722178338,
+    "sortino": -0.8395835075212053,
+    "vol": 0.03907542839161799
+  },
+  "panel_rows": 765936,
+  "pid": 1453323,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "signal_source": "innovation_signal",
+  "status": "ok"
+}

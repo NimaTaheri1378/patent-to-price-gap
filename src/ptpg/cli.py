@@ -14,6 +14,12 @@ from .extract_wrds import run_extract_wrds
 from .build_panels import run_build_panels
 from .models.baselines import run_train_baselines
 from .models.gpu_encoder import run_train_gpu_encoder
+from .models.patent_set_encoder import run_train_patent_set_encoder
+from .patent_enrichment import run_enrich_patents
+from .embeddings import run_embed_patents
+from .technology_features import run_build_technology_features
+from .evaluation import run_evaluate_portfolios
+from .odp_download import run_download_odp_product
 from .viz.figures import run_make_figures
 
 
@@ -30,31 +36,68 @@ def _redact_env() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="ptpg", description="Patent-to-Price Gap pipeline")
     parser.add_argument("--root", default=None, help="Project root. Defaults to current directory.")
+    root_parent = argparse.ArgumentParser(add_help=False)
+    root_parent.add_argument("--root", default=argparse.SUPPRESS, help="Project root. Defaults to current directory.")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("schema-audit", help="Audit WRDS schemas/tables/columns and write schema_map.yml")
-    sub.add_parser("profile-sources", help="Count rows and date coverage for canonical source tables")
+    sub.add_parser("schema-audit", parents=[root_parent], help="Audit WRDS schemas/tables/columns and write schema_map.yml")
+    sub.add_parser("profile-sources", parents=[root_parent], help="Count rows and date coverage for canonical source tables")
 
-    smoke = sub.add_parser("smoke-pull", help="Pull tiny WRDS samples from top candidate tables")
+    smoke = sub.add_parser("smoke-pull", parents=[root_parent], help="Pull tiny WRDS samples from top candidate tables")
     smoke.add_argument("--limit", type=int, default=5)
 
-    extract = sub.add_parser("extract-wrds", help="Extract WRDS source data to sharded Parquet")
+    extract = sub.add_parser("extract-wrds", parents=[root_parent], help="Extract WRDS source data to sharded Parquet")
     extract.add_argument("--mode", choices=["smoke", "full"], default="smoke")
     extract.add_argument("--start-year", type=int, default=1982)
     extract.add_argument("--end-year", type=int, default=2026)
     extract.add_argument("--limit", type=int, default=None)
 
-    sub.add_parser("build-panels", help="Build monthly firm panel and patent grant event panel")
-    sub.add_parser("train-baselines", help="Run sorts, Fama-MacBeth, Elastic Net, and LightGBM")
-    gpu = sub.add_parser("train-gpu-encoder", help="Train GPU patent-state model")
+    sub.add_parser("build-panels", parents=[root_parent], help="Build monthly firm panel and patent grant event panel")
+
+    enrich = sub.add_parser("enrich-patents", parents=[root_parent], help="Enrich WRDS patent IDs with public title, abstract, and CPC fields")
+    enrich.add_argument("--mode", choices=["auto", "bulk", "api"], default="auto")
+    enrich.add_argument("--max-patents", type=int, default=50_000)
+    enrich.add_argument("--all-linked", action="store_true", help="Ignore --max-patents and enrich all linked patents")
+    enrich.add_argument("--chunksize", type=int, default=250_000)
+    enrich.add_argument("--api-endpoint", default="https://api.patentsview.org/patents/query")
+
+    odp = sub.add_parser("download-odp-product", parents=[root_parent], help="Download USPTO ODP product files with USPTO_ODP_API_KEY")
+    odp.add_argument("--product-id", default="pvgpatdis")
+    odp.add_argument("--start-year", type=int, default=2011)
+    odp.add_argument("--end-year", type=int, default=2019)
+    odp.add_argument("--max-files", type=int, default=None)
+    odp.add_argument("--api-base", default="https://api.uspto.gov/api/v1/datasets/products")
+
+    embed = sub.add_parser("embed-patents", parents=[root_parent], help="Embed enriched patent text with PatentSBERTa or a deterministic fallback")
+    embed.add_argument("--model-name", default=None)
+    embed.add_argument("--max-patents", type=int, default=None)
+    embed.add_argument("--batch-size", type=int, default=256)
+    embed.add_argument("--no-hash-fallback", action="store_true")
+
+    tech = sub.add_parser("build-technology-features", parents=[root_parent], help="Build technology-space novelty, crowding, and obsolescence features")
+    tech.add_argument("--trailing-months", type=int, default=60)
+
+    sub.add_parser("train-baselines", parents=[root_parent], help="Run sorts, Fama-MacBeth, Elastic Net, and LightGBM")
+    gpu = sub.add_parser("train-gpu-encoder", parents=[root_parent], help="Train GPU patent-state model")
     gpu.add_argument("--epochs", type=int, default=20)
     gpu.add_argument("--batch-size", type=int, default=4096)
-    sub.add_parser("backtest", help="Alias for train-baselines")
-    sub.add_parser("make-figures", help="Generate static figure pack")
 
-    sub.add_parser("public-check", help="Scan tracked-size text files for likely secrets")
+    pset = sub.add_parser("train-patent-set-encoder", parents=[root_parent], help="Train a GPU model over active patent embedding sets")
+    pset.add_argument("--epochs", type=int, default=12)
+    pset.add_argument("--batch-size", type=int, default=512)
+    pset.add_argument("--max-patents-per-set", type=int, default=64)
+    pset.add_argument("--hidden-dim", type=int, default=128)
+    pset.add_argument("--max-rows", type=int, default=None)
+
+    sub.add_parser("backtest", parents=[root_parent], help="Alias for train-baselines")
+    evaluate = sub.add_parser("evaluate-portfolios", parents=[root_parent], help="Compute cost-aware portfolio and factor-alpha diagnostics")
+    evaluate.add_argument("--cost-bps", default="5,10,25,50")
+    sub.add_parser("make-figures", parents=[root_parent], help="Generate static figure pack")
+
+    sub.add_parser("public-check", parents=[root_parent], help="Scan tracked-size text files for likely secrets")
 
     args = parser.parse_args()
+    _redact_env()
     root = str(Path(args.root).resolve()) if args.root else None
     if args.cmd == "schema-audit":
         _print(run_schema_audit(root))
@@ -66,10 +109,57 @@ def main() -> None:
         _print(run_extract_wrds(root, mode=args.mode, start_year=args.start_year, end_year=args.end_year, limit=args.limit))
     elif args.cmd == "build-panels":
         _print(run_build_panels(root))
+    elif args.cmd == "enrich-patents":
+        _print(
+            run_enrich_patents(
+                root,
+                mode=args.mode,
+                max_patents=None if args.all_linked else args.max_patents,
+                chunksize=args.chunksize,
+                api_endpoint=args.api_endpoint,
+            )
+        )
+    elif args.cmd == "download-odp-product":
+        _print(
+            run_download_odp_product(
+                root,
+                product_id=args.product_id,
+                start_year=args.start_year,
+                end_year=args.end_year,
+                max_files=args.max_files,
+                api_base=args.api_base,
+            )
+        )
+    elif args.cmd == "embed-patents":
+        _print(
+            run_embed_patents(
+                root,
+                model_name=args.model_name,
+                max_patents=args.max_patents,
+                batch_size=args.batch_size,
+                allow_hash_fallback=not args.no_hash_fallback,
+            )
+        )
+    elif args.cmd == "build-technology-features":
+        _print(run_build_technology_features(root, trailing_months=args.trailing_months))
     elif args.cmd in {"train-baselines", "backtest"}:
         _print(run_train_baselines(root))
     elif args.cmd == "train-gpu-encoder":
         _print(run_train_gpu_encoder(root, epochs=args.epochs, batch_size=args.batch_size))
+    elif args.cmd == "train-patent-set-encoder":
+        _print(
+            run_train_patent_set_encoder(
+                root,
+                epochs=args.epochs,
+                batch_size=args.batch_size,
+                max_patents_per_set=args.max_patents_per_set,
+                hidden_dim=args.hidden_dim,
+                max_rows=args.max_rows,
+            )
+        )
+    elif args.cmd == "evaluate-portfolios":
+        costs = [int(x.strip()) for x in args.cost_bps.split(",") if x.strip()]
+        _print(run_evaluate_portfolios(root, cost_bps=costs))
     elif args.cmd == "make-figures":
         _print(run_make_figures(root))
     elif args.cmd == "public-check":

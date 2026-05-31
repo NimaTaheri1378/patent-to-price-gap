@@ -1,0 +1,12 @@
+series:
+  real_rate: "fii5"
+  nominal_5y: "gs5"
+  nominal_10y: "gs10"
+  term_spread: "gs10_minus_gs2"
+  credit_spread: "baa_minus_aaa"
+  volatility: "vix_mean"
+
+transformations:
+  rates_unit: "percentage_points"
+  merge_frequency: "month"
+  vintage_policy: "Use WRDS FRB/FRED-derived vintages where available; keep external ALFRED pulls in ignored data/external."

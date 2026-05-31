@@ -1,0 +1,12 @@
+matplotlib:
+  figure_dpi: 150
+  savefig_dpi: 300
+  pdf_fonttype: 42
+  ps_fonttype: 42
+  svg_fonttype: "none"
+
+palette:
+  primary: "#26547c"
+  secondary: "#06a77d"
+  accent: "#ef476f"
+  neutral: "#4a5568"

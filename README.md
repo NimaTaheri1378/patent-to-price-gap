@@ -16,8 +16,31 @@ This repository is designed to be public-safe. It contains code, configuration t
 ```bash
 python -m ptpg.cli schema-audit --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli smoke-pull --root /scratch/nt612/Github/Patent-to-Price\ Gap
+python -m ptpg.cli extract-wrds --mode smoke --root /scratch/nt612/Github/Patent-to-Price\ Gap
+python -m ptpg.cli build-panels --root /scratch/nt612/Github/Patent-to-Price\ Gap
+# Optional when a USPTO ODP key is available in the environment:
+# USPTO_ODP_API_KEY=... python -m ptpg.cli download-odp-product --product-id pvgpatdis --root /scratch/nt612/Github/Patent-to-Price\ Gap
+python -m ptpg.cli enrich-patents --mode auto --max-patents 5000 --root /scratch/nt612/Github/Patent-to-Price\ Gap
+python -m ptpg.cli embed-patents --batch-size 256 --root /scratch/nt612/Github/Patent-to-Price\ Gap
+python -m ptpg.cli build-technology-features --root /scratch/nt612/Github/Patent-to-Price\ Gap
+python -m ptpg.cli train-baselines --root /scratch/nt612/Github/Patent-to-Price\ Gap
+python -m ptpg.cli train-patent-set-encoder --epochs 2 --max-rows 25000 --root /scratch/nt612/Github/Patent-to-Price\ Gap
+python -m ptpg.cli evaluate-portfolios --root /scratch/nt612/Github/Patent-to-Price\ Gap
+python -m ptpg.cli make-figures --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli public-check --root .
 ```
+
+For a full proposal run, put PatentsView ODP bulk tables such as `g_patent` and `g_cpc_current` under `data/external/patentsview/` on Amarel, then rerun `enrich-patents --all-linked`, `embed-patents`, `build-technology-features`, `train-patent-set-encoder`, `evaluate-portfolios`, and `make-figures`.
+
+## Pipeline Stages
+
+- WRDS audit and extraction: freezes table names, coverage, row counts, and source manifests.
+- Core panel build: monthly firm panel, patent grant event panel, CRSP/Compustat/French/FRB/VIX/IBES controls.
+- Patent enrichment: title, abstract, and CPC ingestion from PatentsView/USPTO bulk files or a working public API endpoint.
+- Patent embeddings: PatentSBERTa on GPU when available, with a deterministic text-hash fallback for smoke tests.
+- Technology-space features: `novelty_self`, `novelty_market`, `crowding_local`, `obsolescence_hazard`, and embedding-based grant value.
+- Model ladder: sorts, Fama-MacBeth, Elastic Net, LightGBM, tabular GPU net, and patent-set encoder.
+- Evaluation: rank IC, OOS R2, factor-adjusted alpha, turnover, transaction-cost frontier, and publication-quality figures.
 
 ## Data Policy
 
