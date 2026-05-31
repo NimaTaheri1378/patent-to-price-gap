@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "patent-to-price-gap"
+version = "0.1.0"
+description = "Patent-to-price gap asset-pricing research pipeline"
+requires-python = ">=3.10"
+dependencies = [
+  "pandas",
+  "numpy",
+  "pyarrow",
+  "scipy",
+  "scikit-learn",
+  "statsmodels",
+  "matplotlib",
+  "plotly",
+  "pyyaml",
+  "wrds",
+  "psycopg2-binary",
+  "lightgbm",
+  "optuna",
+  "torch",
+  "transformers",
+  "sentence-transformers",
+  "shap",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

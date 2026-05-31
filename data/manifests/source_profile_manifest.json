@@ -1,0 +1,320 @@
+{
+  "command": "profile-sources",
+  "created_utc": "2026-05-31T21:26:06+00:00",
+  "git_sha": null,
+  "output": "/scratch/nt612/Github/Patent-to-Price Gap/data/manifests/source_profile.csv",
+  "pid": 1449310,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "profile": [
+    {
+      "date_col": "grantdate",
+      "label": "patent_core",
+      "max_date": "2019-12-31",
+      "min_date": "2011-01-04",
+      "n_rows": 2792128,
+      "schema": "wrdsapps_patents",
+      "status": "ok",
+      "table": "uspatents_meta"
+    },
+    {
+      "date_col": "grantdate",
+      "label": "patent_core",
+      "max_date": "2019-12-31",
+      "min_date": "2011-01-04",
+      "n_rows": 54367816,
+      "schema": "wrdsapps_patents",
+      "status": "ok",
+      "table": "uspatents_citations"
+    },
+    {
+      "date_col": null,
+      "label": "patent_core",
+      "n_rows": 1471276,
+      "schema": "wrdsapps_patents",
+      "status": "ok",
+      "table": "uspatents_gvkey_linking"
+    },
+    {
+      "date_col": "mthcaldt",
+      "label": "crsp_monthly",
+      "max_date": "2025-12-31",
+      "min_date": "1925-12-31",
+      "n_rows": 5240606,
+      "schema": "crsp_a_stock",
+      "status": "ok",
+      "table": "msf_v2"
+    },
+    {
+      "date_col": "mthcaldt",
+      "label": "crsp_monthly",
+      "max_date": "2025-12-31",
+      "min_date": "1925-12-31",
+      "n_rows": 5240606,
+      "schema": "crsp_a_stock",
+      "status": "ok",
+      "table": "stkmthsecuritydata"
+    },
+    {
+      "date_col": "date",
+      "label": "crsp_monthly",
+      "max_date": "2024-12-31",
+      "min_date": "1925-12-31",
+      "n_rows": 5153763,
+      "schema": "crsp_a_stock",
+      "status": "ok",
+      "table": "msf"
+    },
+    {
+      "date_col": "dlycaldt",
+      "label": "crsp_daily",
+      "max_date": "2025-12-31",
+      "min_date": "1925-12-31",
+      "n_rows": 110245749,
+      "schema": "crsp_a_stock",
+      "status": "ok",
+      "table": "dsf_v2"
+    },
+    {
+      "date_col": "dlycaldt",
+      "label": "crsp_daily",
+      "max_date": "2025-12-31",
+      "min_date": "1925-12-31",
+      "n_rows": 110245749,
+      "schema": "crsp_a_stock",
+      "status": "ok",
+      "table": "stkdlysecuritydata"
+    },
+    {
+      "date_col": "date",
+      "label": "crsp_daily",
+      "max_date": "2024-12-31",
+      "min_date": "1925-12-31",
+      "n_rows": 107663470,
+      "schema": "crsp_a_stock",
+      "status": "ok",
+      "table": "dsf"
+    },
+    {
+      "date_col": null,
+      "label": "crsp_names",
+      "n_rows": 87766,
+      "schema": "crsp_a_stock",
+      "status": "ok",
+      "table": "stocknames_v2"
+    },
+    {
+      "date_col": null,
+      "label": "crsp_names",
+      "n_rows": 191048,
+      "schema": "crsp_a_stock",
+      "status": "ok",
+      "table": "stksecurityinfohist"
+    },
+    {
+      "date_col": null,
+      "label": "crsp_names",
+      "n_rows": 83280,
+      "schema": "crsp_a_stock",
+      "status": "ok",
+      "table": "stocknames"
+    },
+    {
+      "date_col": null,
+      "label": "crsp_delist",
+      "n_rows": 38843,
+      "schema": "crsp_a_stock",
+      "status": "ok",
+      "table": "msedelist"
+    },
+    {
+      "date_col": null,
+      "label": "crsp_delist",
+      "n_rows": 38872,
+      "schema": "crsp_a_stock",
+      "status": "ok",
+      "table": "dsedelist"
+    },
+    {
+      "date_col": null,
+      "label": "crsp_delist",
+      "n_rows": 29833,
+      "schema": "crsp_a_stock",
+      "status": "ok",
+      "table": "stkdelists"
+    },
+    {
+      "date_col": "linkdt",
+      "label": "ccm_link",
+      "max_date": "2025-12-31",
+      "min_date": "1946-01-01",
+      "n_rows": 92711,
+      "schema": "crsp_a_ccm",
+      "status": "ok",
+      "table": "ccmxpf_linktable"
+    },
+    {
+      "date_col": "linkdt",
+      "label": "ccm_link",
+      "max_date": "2026-01-30",
+      "min_date": "1946-01-01",
+      "n_rows": 123388,
+      "schema": "crsp_a_ccm",
+      "status": "ok",
+      "table": "ccmxpf_lnkhist"
+    },
+    {
+      "date_col": "linkdt",
+      "label": "ccm_link",
+      "max_date": "2025-12-31",
+      "min_date": "1946-01-01",
+      "n_rows": 109912,
+      "schema": "crsp_a_ccm",
+      "status": "ok",
+      "table": "ccm_lookup"
+    },
+    {
+      "date_col": "datadate",
+      "label": "compustat",
+      "max_date": "2026-05-31",
+      "min_date": "1950-06-30",
+      "n_rows": 940379,
+      "schema": "comp_na_daily_all",
+      "status": "ok",
+      "table": "funda"
+    },
+    {
+      "date_col": "datadate",
+      "label": "compustat",
+      "max_date": "2026-05-31",
+      "min_date": "1961-03-31",
+      "n_rows": 2119901,
+      "schema": "comp_na_daily_all",
+      "status": "ok",
+      "table": "fundq"
+    },
+    {
+      "date_col": null,
+      "label": "compustat",
+      "n_rows": 57644,
+      "schema": "comp_na_daily_all",
+      "status": "ok",
+      "table": "company"
+    },
+    {
+      "date_col": "date",
+      "label": "factors",
+      "max_date": "2026-03-01",
+      "min_date": "1963-07-01",
+      "n_rows": 753,
+      "schema": "ff_all",
+      "status": "ok",
+      "table": "fivefactors_monthly"
+    },
+    {
+      "date_col": "date",
+      "label": "factors",
+      "max_date": "2026-03-01",
+      "min_date": "1926-07-01",
+      "n_rows": 1197,
+      "schema": "ff_all",
+      "status": "ok",
+      "table": "factors_monthly"
+    },
+    {
+      "date_col": "date",
+      "label": "factors",
+      "max_date": "2026-03-31",
+      "min_date": "1963-07-01",
+      "n_rows": 15792,
+      "schema": "ff_all",
+      "status": "ok",
+      "table": "fivefactors_daily"
+    },
+    {
+      "date_col": "date",
+      "label": "macro_rates",
+      "max_date": "2025-02-28",
+      "min_date": "1919-01-31",
+      "n_rows": 1274,
+      "schema": "frb_all",
+      "status": "ok",
+      "table": "rates_monthly"
+    },
+    {
+      "date_col": "date",
+      "label": "macro_rates",
+      "max_date": "2025-02-13",
+      "min_date": "1954-01-04",
+      "n_rows": 25924,
+      "schema": "frb_all",
+      "status": "ok",
+      "table": "rates_daily"
+    },
+    {
+      "date_col": "date",
+      "label": "vix",
+      "max_date": "2026-04-30",
+      "min_date": "1986-01-02",
+      "n_rows": 10699,
+      "schema": "cboe_all",
+      "status": "ok",
+      "table": "cboe"
+    },
+    {
+      "date_col": "statpers",
+      "label": "ibes_attention",
+      "max_date": "2026-02-19",
+      "min_date": "1976-01-15",
+      "n_rows": 14925107,
+      "schema": "tr_ibes",
+      "status": "ok",
+      "table": "nstatsum_epsus"
+    },
+    {
+      "date_col": "statpers",
+      "label": "ibes_attention",
+      "max_date": "2026-02-19",
+      "min_date": "1976-01-15",
+      "n_rows": 14925107,
+      "schema": "ibes",
+      "status": "ok",
+      "table": "nstatsum_epsus"
+    },
+    {
+      "date_col": "statpers",
+      "label": "ibes_attention",
+      "max_date": "2026-02-19",
+      "min_date": "1976-01-15",
+      "n_rows": 14925151,
+      "schema": "tr_ibes",
+      "status": "ok",
+      "table": "statsum_epsus"
+    },
+    {
+      "date_col": null,
+      "label": "crsp_equity",
+      "n_rows": 1197,
+      "schema": "ff",
+      "status": "ok",
+      "table": "portfolios25"
+    },
+    {
+      "date_col": null,
+      "label": "crsp_equity",
+      "n_rows": 1197,
+      "schema": "ff_all",
+      "status": "ok",
+      "table": "portfolios25"
+    },
+    {
+      "date_col": null,
+      "label": "crsp_equity",
+      "n_rows": 1197,
+      "schema": "ff_all_old",
+      "status": "ok",
+      "table": "portfolios25"
+    }
+  ],
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap"
+}

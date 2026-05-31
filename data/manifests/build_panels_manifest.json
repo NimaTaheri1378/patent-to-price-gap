@@ -1,0 +1,16 @@
+{
+  "command": "build-panels",
+  "created_utc": "2026-05-31T22:05:46+00:00",
+  "event_panel": "/scratch/nt612/Github/Patent-to-Price Gap/data/processed/event_panel.parquet",
+  "event_rows": 148528,
+  "git_sha": null,
+  "monthly_firms": 11348,
+  "monthly_months": 108,
+  "monthly_panel": "/scratch/nt612/Github/Patent-to-Price Gap/data/processed/monthly_panel.parquet",
+  "monthly_rows": 765936,
+  "patent_linked_rows": 1558883,
+  "pid": 1450967,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap"
+}

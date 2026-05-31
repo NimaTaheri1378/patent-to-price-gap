@@ -1,0 +1,16 @@
+local_root: "F:/Github/Patent-to-Price Gap"
+amarel_root: "/scratch/nt612/Github/Patent-to-Price Gap"
+amarel_job_id: "55330454"
+amarel_python: "/cache/home/nt612/.conda/envs/ml_core/bin/python"
+
+subdirs:
+  manifests: "data/manifests"
+  schema: "data/schema"
+  raw: "data/raw"
+  interim: "data/interim"
+  processed: "data/processed"
+  external: "data/external"
+  models: "data/models"
+  sample_outputs: "data/sample_outputs"
+  logs: "logs"
+  outputs: "outputs"

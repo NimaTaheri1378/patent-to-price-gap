@@ -1,0 +1,24 @@
+{
+  "candidate_column_count": 181426,
+  "candidate_schema_count": 94,
+  "candidate_table_count": 5530,
+  "command": "schema-audit",
+  "created_utc": "2026-05-31T21:23:05+00:00",
+  "git_sha": null,
+  "outputs": {
+    "candidate_columns": "/scratch/nt612/Github/Patent-to-Price Gap/data/schema/wrds_candidate_columns.csv",
+    "candidate_tables": "/scratch/nt612/Github/Patent-to-Price Gap/data/schema/wrds_candidate_tables.csv",
+    "schema_map": "/scratch/nt612/Github/Patent-to-Price Gap/configs/schema_map.yml",
+    "visible_schemas": "/scratch/nt612/Github/Patent-to-Price Gap/data/schema/wrds_visible_schemas.csv"
+  },
+  "pgpass": {
+    "pgpass_exists": true,
+    "pgpass_permissions": "600",
+    "pgpass_secure": true
+  },
+  "pid": 1449165,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "visible_schema_count": 525
+}

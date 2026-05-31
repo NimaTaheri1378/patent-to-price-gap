@@ -1,0 +1,767 @@
+{
+  "command": "extract-wrds-full",
+  "created_utc": "2026-05-31T21:41:02+00:00",
+  "end_year": 2019,
+  "git_sha": null,
+  "mode": "full",
+  "outputs": [
+    {
+      "label": "patents_meta",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_meta/year=2011/part.parquet",
+      "rows": 237739,
+      "schema": "wrdsapps_patents",
+      "sha256": "6a1f5d973a0b9519395cff819063cad9890653c221ed5891e27425daafeeecd1",
+      "table": "uspatents_meta",
+      "year": 2011
+    },
+    {
+      "label": "patents_meta",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_meta/year=2012/part.parquet",
+      "rows": 266898,
+      "schema": "wrdsapps_patents",
+      "sha256": "7374b3ab63b3940a844185bad2c7182d3f765979cbbe599efcab771db9e23b38",
+      "table": "uspatents_meta",
+      "year": 2012
+    },
+    {
+      "label": "patents_meta",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_meta/year=2013/part.parquet",
+      "rows": 292728,
+      "schema": "wrdsapps_patents",
+      "sha256": "2367e578d90697e256480e7e95350d8260621133129c15788834741e56f9b483",
+      "table": "uspatents_meta",
+      "year": 2013
+    },
+    {
+      "label": "patents_meta",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_meta/year=2014/part.parquet",
+      "rows": 315910,
+      "schema": "wrdsapps_patents",
+      "sha256": "55785b98d2d1ba4a3a9ed51739fc9fd5a508608c1a50e7909fcf8bb573089959",
+      "table": "uspatents_meta",
+      "year": 2014
+    },
+    {
+      "label": "patents_meta",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_meta/year=2015/part.parquet",
+      "rows": 316134,
+      "schema": "wrdsapps_patents",
+      "sha256": "a5ce3483d79167be5ff978337a8ff2543987c6a6dbfb34090d301bfc7aeef4d0",
+      "table": "uspatents_meta",
+      "year": 2015
+    },
+    {
+      "label": "patents_meta",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_meta/year=2016/part.parquet",
+      "rows": 324667,
+      "schema": "wrdsapps_patents",
+      "sha256": "eb2b7c44d7a6cac784d58158a5b87148521e814bd393b4919548743261659038",
+      "table": "uspatents_meta",
+      "year": 2016
+    },
+    {
+      "label": "patents_meta",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_meta/year=2017/part.parquet",
+      "rows": 342689,
+      "schema": "wrdsapps_patents",
+      "sha256": "91100089718a05b3e9ceda35f75abd5bf6934fe145f0777359ce128b6c57e5a9",
+      "table": "uspatents_meta",
+      "year": 2017
+    },
+    {
+      "label": "patents_meta",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_meta/year=2018/part.parquet",
+      "rows": 331535,
+      "schema": "wrdsapps_patents",
+      "sha256": "e6f022d794436d8c976a9087cd149ed9810c4e14292ecfac41b57a0468618fa9",
+      "table": "uspatents_meta",
+      "year": 2018
+    },
+    {
+      "label": "patents_meta",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_meta/year=2019/part.parquet",
+      "rows": 363828,
+      "schema": "wrdsapps_patents",
+      "sha256": "82748b8b015109b1002023512cbd7bae914b3c41c1d581f52753b1f5c6b49bbb",
+      "table": "uspatents_meta",
+      "year": 2019
+    },
+    {
+      "label": "patents_gvkey_linking",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_gvkey_linking/part.parquet",
+      "rows": 1471276,
+      "schema": "wrdsapps_patents",
+      "sha256": "a30a37726ac99d8bac7c9041e6627c2ab1d7c3457db2e709e8361f8b8431ab5d",
+      "table": "uspatents_gvkey_linking"
+    },
+    {
+      "label": "patents_citations",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_citations/year=2011/part.parquet",
+      "rows": 4688939,
+      "schema": "wrdsapps_patents",
+      "sha256": "cc056d00e686146f41356bab023d5a1e944b1a4e40ae0afab1b9589a4b8bd323",
+      "table": "uspatents_citations",
+      "year": 2011
+    },
+    {
+      "label": "patents_citations",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_citations/year=2012/part.parquet",
+      "rows": 5136767,
+      "schema": "wrdsapps_patents",
+      "sha256": "ca50bcf37e6adc7c607db27c04a9dfde00cbf876e66dbe4ce399ebb1ff55649a",
+      "table": "uspatents_citations",
+      "year": 2012
+    },
+    {
+      "label": "patents_citations",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_citations/year=2013/part.parquet",
+      "rows": 5761454,
+      "schema": "wrdsapps_patents",
+      "sha256": "32f131c01984e4b591bc4d2037f96113885f5e29856f601509c0a26813ffd15a",
+      "table": "uspatents_citations",
+      "year": 2013
+    },
+    {
+      "label": "patents_citations",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_citations/year=2014/part.parquet",
+      "rows": 6224568,
+      "schema": "wrdsapps_patents",
+      "sha256": "f432f5e95b426c381e6986d341aa25270c3509cd056200eed53ef04826993118",
+      "table": "uspatents_citations",
+      "year": 2014
+    },
+    {
+      "label": "patents_citations",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_citations/year=2015/part.parquet",
+      "rows": 6066352,
+      "schema": "wrdsapps_patents",
+      "sha256": "21ddd219580573d43d274ff77a382f38860ca9cb5649039bcbb3295f57abb27f",
+      "table": "uspatents_citations",
+      "year": 2015
+    },
+    {
+      "label": "patents_citations",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_citations/year=2016/part.parquet",
+      "rows": 6000340,
+      "schema": "wrdsapps_patents",
+      "sha256": "833ff16004e9d52c539db4bc7047c7c9955bcb55295933bb1b0ff4a8092fa91a",
+      "table": "uspatents_citations",
+      "year": 2016
+    },
+    {
+      "label": "patents_citations",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_citations/year=2017/part.parquet",
+      "rows": 6597571,
+      "schema": "wrdsapps_patents",
+      "sha256": "4e86080179ccbab5903679ed6b3aea33183db3bc26409eca893a178eca28de1a",
+      "table": "uspatents_citations",
+      "year": 2017
+    },
+    {
+      "label": "patents_citations",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_citations/year=2018/part.parquet",
+      "rows": 6381980,
+      "schema": "wrdsapps_patents",
+      "sha256": "491e938c34243bf7b67e20ecc21c6d6e72b5d27b546815cdf8d162a3955e113f",
+      "table": "uspatents_citations",
+      "year": 2018
+    },
+    {
+      "label": "patents_citations",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_citations/year=2019/part.parquet",
+      "rows": 7509845,
+      "schema": "wrdsapps_patents",
+      "sha256": "63e4ac50ce8e035c8459ee519b2b86c637a5cbb131e65622293cbdce7ec6ac07",
+      "table": "uspatents_citations",
+      "year": 2019
+    },
+    {
+      "label": "crsp_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_monthly/year=2011/part.parquet",
+      "rows": 81649,
+      "schema": "crsp_a_stock",
+      "sha256": "2572d7b9f8d5c801d3793fea9be9801e5596ac5746342c94d4790b85fb48ee22",
+      "table": "msf_v2",
+      "year": 2011
+    },
+    {
+      "label": "crsp_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_monthly/year=2012/part.parquet",
+      "rows": 82075,
+      "schema": "crsp_a_stock",
+      "sha256": "449ee6ee24aa698646c67ec5e1ba521327280e423bcbbac93b01004a0a245a3f",
+      "table": "msf_v2",
+      "year": 2012
+    },
+    {
+      "label": "crsp_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_monthly/year=2013/part.parquet",
+      "rows": 81806,
+      "schema": "crsp_a_stock",
+      "sha256": "4b74eb8ceb22133e5e4a82cfce34fe90984502b8a6ab40f0e3b813d1cf1b47ee",
+      "table": "msf_v2",
+      "year": 2013
+    },
+    {
+      "label": "crsp_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_monthly/year=2014/part.parquet",
+      "rows": 84773,
+      "schema": "crsp_a_stock",
+      "sha256": "9f6f64746c1947d93a9f05d729c4768515d7eaa30684b76daa892a15e7d265aa",
+      "table": "msf_v2",
+      "year": 2014
+    },
+    {
+      "label": "crsp_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_monthly/year=2015/part.parquet",
+      "rows": 87149,
+      "schema": "crsp_a_stock",
+      "sha256": "9aa9fb419965b8f2978d25f994545ab77cd1d9064139ac76f77be62db11d392b",
+      "table": "msf_v2",
+      "year": 2015
+    },
+    {
+      "label": "crsp_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_monthly/year=2016/part.parquet",
+      "rows": 87560,
+      "schema": "crsp_a_stock",
+      "sha256": "d65aa3bd4f8d81fc1a1e20f0f85012abb59a0714afa13aa626af920d94f75d73",
+      "table": "msf_v2",
+      "year": 2016
+    },
+    {
+      "label": "crsp_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_monthly/year=2017/part.parquet",
+      "rows": 87898,
+      "schema": "crsp_a_stock",
+      "sha256": "f9edb2de242ade0292891fcbcdbad2539abe0d6dcfde42ca30321809df1a57e2",
+      "table": "msf_v2",
+      "year": 2017
+    },
+    {
+      "label": "crsp_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_monthly/year=2018/part.parquet",
+      "rows": 89961,
+      "schema": "crsp_a_stock",
+      "sha256": "16787370c6ffff386743c18bce4271e3074d2185d7ac9ad671c2429ae4bae49d",
+      "table": "msf_v2",
+      "year": 2018
+    },
+    {
+      "label": "crsp_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_monthly/year=2019/part.parquet",
+      "rows": 91534,
+      "schema": "crsp_a_stock",
+      "sha256": "3fc4152561ca25551368d8c46bee451b2ab8fea4e9dbd38aa30e0de48f6d1c7b",
+      "table": "msf_v2",
+      "year": 2019
+    },
+    {
+      "label": "crsp_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_daily/year=2011/part.parquet",
+      "rows": 1706875,
+      "schema": "crsp_a_stock",
+      "sha256": "93c2113a73ed0ac324a14ec14f153f682a1025a4276500c6dc56ce7ed00eb7f2",
+      "table": "dsf_v2",
+      "year": 2011
+    },
+    {
+      "label": "crsp_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_daily/year=2012/part.parquet",
+      "rows": 1701795,
+      "schema": "crsp_a_stock",
+      "sha256": "4eea3f30f4c09e379731e6a17ecb749fa8a74b7ace381f46624516fe03348870",
+      "table": "dsf_v2",
+      "year": 2012
+    },
+    {
+      "label": "crsp_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_daily/year=2013/part.parquet",
+      "rows": 1709728,
+      "schema": "crsp_a_stock",
+      "sha256": "b2df1c3ee19edb32c77a9f168bb7638f6384a9186b7b677b6ccb649e8a54292f",
+      "table": "dsf_v2",
+      "year": 2013
+    },
+    {
+      "label": "crsp_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_daily/year=2014/part.parquet",
+      "rows": 1771529,
+      "schema": "crsp_a_stock",
+      "sha256": "dc9705283bf3a4644d8b2dbaf102384045419ac90b88c5c9c1361141d56dfedc",
+      "table": "dsf_v2",
+      "year": 2014
+    },
+    {
+      "label": "crsp_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_daily/year=2015/part.parquet",
+      "rows": 1821381,
+      "schema": "crsp_a_stock",
+      "sha256": "2dd151336ca091255462c4c1689cbb56e1c8512616028eda1e47dfe679d4de10",
+      "table": "dsf_v2",
+      "year": 2015
+    },
+    {
+      "label": "crsp_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_daily/year=2016/part.parquet",
+      "rows": 1829837,
+      "schema": "crsp_a_stock",
+      "sha256": "112533bbd3ab477c7350d08a9cd8f9de5a939a8a05e11568190e777cd6b5f733",
+      "table": "dsf_v2",
+      "year": 2016
+    },
+    {
+      "label": "crsp_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_daily/year=2017/part.parquet",
+      "rows": 1829117,
+      "schema": "crsp_a_stock",
+      "sha256": "10588a6261d649b35c63c18ad1c726817ec030edd2f1983884a7c636c1c2a003",
+      "table": "dsf_v2",
+      "year": 2017
+    },
+    {
+      "label": "crsp_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_daily/year=2018/part.parquet",
+      "rows": 1870828,
+      "schema": "crsp_a_stock",
+      "sha256": "47ddaa2bd31e6faa33a5d4b8403589a157f5afd8ba6a2f0705e9c8cc189ce52c",
+      "table": "dsf_v2",
+      "year": 2018
+    },
+    {
+      "label": "crsp_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_daily/year=2019/part.parquet",
+      "rows": 1913322,
+      "schema": "crsp_a_stock",
+      "sha256": "e9de852246c401e66d4ddc386497ae8ef0e6b81d937ab5aec9d54ee921be2624",
+      "table": "dsf_v2",
+      "year": 2019
+    },
+    {
+      "label": "crsp_names",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_names/part.parquet",
+      "rows": 87766,
+      "schema": "crsp_a_stock",
+      "sha256": "b85e41b184df0a94f3525d38be75f1b9fb3eb36655644c95422d9ab1ee67e0f7",
+      "table": "stocknames_v2"
+    },
+    {
+      "label": "ccm_link",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ccm_link/part.parquet",
+      "rows": 92711,
+      "schema": "crsp_a_ccm",
+      "sha256": "dc42b39a54b0985404eff4c0cf165196fbfdf98ebe02778750b177599ef22112",
+      "table": "ccmxpf_linktable"
+    },
+    {
+      "label": "comp_funda",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/comp_funda/year=2011/part.parquet",
+      "rows": 11280,
+      "schema": "comp_na_daily_all",
+      "sha256": "c316c5584ef62f0ac6629bef77a54950f48e0042df4b2c4c38a77d0441e80a4e",
+      "table": "funda",
+      "year": 2011
+    },
+    {
+      "label": "comp_funda",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/comp_funda/year=2012/part.parquet",
+      "rows": 11680,
+      "schema": "comp_na_daily_all",
+      "sha256": "99b5ab0d0291c677ce8fcfdb3524e7011fe3fde62f312ed84348a696893d3351",
+      "table": "funda",
+      "year": 2012
+    },
+    {
+      "label": "comp_funda",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/comp_funda/year=2013/part.parquet",
+      "rows": 11787,
+      "schema": "comp_na_daily_all",
+      "sha256": "064306cf7d3db05c9aa2f57d419e1eceb12c0f49487eb2aede2f3ac6ebdcbf69",
+      "table": "funda",
+      "year": 2013
+    },
+    {
+      "label": "comp_funda",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/comp_funda/year=2014/part.parquet",
+      "rows": 11660,
+      "schema": "comp_na_daily_all",
+      "sha256": "608a1573283b5020213d9fb2f2bd3ad76ff6f461a56d3c889203cba954b66355",
+      "table": "funda",
+      "year": 2014
+    },
+    {
+      "label": "comp_funda",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/comp_funda/year=2015/part.parquet",
+      "rows": 11481,
+      "schema": "comp_na_daily_all",
+      "sha256": "ecfb7d87a8ad6a33b6bcfd0fe9579652de3388a77b31329054bb9aea11d27c23",
+      "table": "funda",
+      "year": 2015
+    },
+    {
+      "label": "comp_funda",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/comp_funda/year=2016/part.parquet",
+      "rows": 11461,
+      "schema": "comp_na_daily_all",
+      "sha256": "30262609e87c6853f1812364aed2e6b60a17fe1591c2b87e2d2f82cb9fa12fb2",
+      "table": "funda",
+      "year": 2016
+    },
+    {
+      "label": "comp_funda",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/comp_funda/year=2017/part.parquet",
+      "rows": 11352,
+      "schema": "comp_na_daily_all",
+      "sha256": "0e9ede784a68fed84fcd6cc9dd9c02f6e365d9bf1a92a334a58514829b657ed9",
+      "table": "funda",
+      "year": 2017
+    },
+    {
+      "label": "comp_funda",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/comp_funda/year=2018/part.parquet",
+      "rows": 11438,
+      "schema": "comp_na_daily_all",
+      "sha256": "e98f186d3839ba5b6a5343944593d09c6d1ac78ba4451a4eb29d38859b5f8449",
+      "table": "funda",
+      "year": 2018
+    },
+    {
+      "label": "comp_funda",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/comp_funda/year=2019/part.parquet",
+      "rows": 11713,
+      "schema": "comp_na_daily_all",
+      "sha256": "a262d2bf751f8123577877947d8d1e621ee9625289bac0d6fc82cac419cf1463",
+      "table": "funda",
+      "year": 2019
+    },
+    {
+      "label": "ff_fivefactors_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ff_fivefactors_monthly/year=2011/part.parquet",
+      "rows": 12,
+      "schema": "ff_all",
+      "sha256": "b5b9afef0e66691a7f40b3e0ec3dc0b9b63e526ea3b6a2d3ddbb67d137d39077",
+      "table": "fivefactors_monthly",
+      "year": 2011
+    },
+    {
+      "label": "ff_fivefactors_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ff_fivefactors_monthly/year=2012/part.parquet",
+      "rows": 12,
+      "schema": "ff_all",
+      "sha256": "93d44f16f613b0e885cbd4ff24a32d18398ccdbfac157e6c00cc2fd18be45a6d",
+      "table": "fivefactors_monthly",
+      "year": 2012
+    },
+    {
+      "label": "ff_fivefactors_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ff_fivefactors_monthly/year=2013/part.parquet",
+      "rows": 12,
+      "schema": "ff_all",
+      "sha256": "6f60d973ffed8083d644ba3acccecf2c0b95c3dc99dcc04e0f46c5904e6c4198",
+      "table": "fivefactors_monthly",
+      "year": 2013
+    },
+    {
+      "label": "ff_fivefactors_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ff_fivefactors_monthly/year=2014/part.parquet",
+      "rows": 12,
+      "schema": "ff_all",
+      "sha256": "67d4a42f0bed2d3afa1b739cf60a232e7c9bc9d3f6c1c3d5f0cc59e429fc18f2",
+      "table": "fivefactors_monthly",
+      "year": 2014
+    },
+    {
+      "label": "ff_fivefactors_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ff_fivefactors_monthly/year=2015/part.parquet",
+      "rows": 12,
+      "schema": "ff_all",
+      "sha256": "a4447d533d93a4aba2f611842233c574ec677b4cdde5565ced6c039539a55741",
+      "table": "fivefactors_monthly",
+      "year": 2015
+    },
+    {
+      "label": "ff_fivefactors_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ff_fivefactors_monthly/year=2016/part.parquet",
+      "rows": 12,
+      "schema": "ff_all",
+      "sha256": "265ca03dadd91fb018c4cbfec7209a22e70a73c9e5b751608e2661bc43e70ea4",
+      "table": "fivefactors_monthly",
+      "year": 2016
+    },
+    {
+      "label": "ff_fivefactors_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ff_fivefactors_monthly/year=2017/part.parquet",
+      "rows": 12,
+      "schema": "ff_all",
+      "sha256": "f3431a74eb90566e69a2b4b8f1b48b69a91346c05e758a94f8fc3a952cdd2fa3",
+      "table": "fivefactors_monthly",
+      "year": 2017
+    },
+    {
+      "label": "ff_fivefactors_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ff_fivefactors_monthly/year=2018/part.parquet",
+      "rows": 12,
+      "schema": "ff_all",
+      "sha256": "6c3b0fff4a41500069bac01587e80a923a903284501a647d98541d46b2f64cb2",
+      "table": "fivefactors_monthly",
+      "year": 2018
+    },
+    {
+      "label": "ff_fivefactors_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ff_fivefactors_monthly/year=2019/part.parquet",
+      "rows": 12,
+      "schema": "ff_all",
+      "sha256": "0bc32bdc60dcc6b79de4a545d26968d7b5b0d8465b07b58ca75a021fc80cfe20",
+      "table": "fivefactors_monthly",
+      "year": 2019
+    },
+    {
+      "label": "frb_rates_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/frb_rates_monthly/year=2011/part.parquet",
+      "rows": 12,
+      "schema": "frb_all",
+      "sha256": "6026ee6518e6ca2aedceac2a729a4919fda6935d6b2f9f76bdb1cb402e5254a9",
+      "table": "rates_monthly",
+      "year": 2011
+    },
+    {
+      "label": "frb_rates_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/frb_rates_monthly/year=2012/part.parquet",
+      "rows": 12,
+      "schema": "frb_all",
+      "sha256": "3c3c211c1ecd3e8da1a82a5878c9c9f57cdc76df1705debe5bda27043a429a04",
+      "table": "rates_monthly",
+      "year": 2012
+    },
+    {
+      "label": "frb_rates_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/frb_rates_monthly/year=2013/part.parquet",
+      "rows": 12,
+      "schema": "frb_all",
+      "sha256": "8a0e19a470182c187ecc251da7de0d993de889d5b9d4556dec07e722ef21ff26",
+      "table": "rates_monthly",
+      "year": 2013
+    },
+    {
+      "label": "frb_rates_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/frb_rates_monthly/year=2014/part.parquet",
+      "rows": 12,
+      "schema": "frb_all",
+      "sha256": "38b8bf4ae74d739fee46bd7e08488322f9338a5f8696c001f1aa0d31e8bec985",
+      "table": "rates_monthly",
+      "year": 2014
+    },
+    {
+      "label": "frb_rates_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/frb_rates_monthly/year=2015/part.parquet",
+      "rows": 12,
+      "schema": "frb_all",
+      "sha256": "5bbbca0d9d809b8539936b1d2562e4ec5db50b2858dd211b5d7af1016acc1afc",
+      "table": "rates_monthly",
+      "year": 2015
+    },
+    {
+      "label": "frb_rates_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/frb_rates_monthly/year=2016/part.parquet",
+      "rows": 12,
+      "schema": "frb_all",
+      "sha256": "17f116000355277889f53b9fe90926fcea36f3e1a7ff6d9d4ca9e69534f719e2",
+      "table": "rates_monthly",
+      "year": 2016
+    },
+    {
+      "label": "frb_rates_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/frb_rates_monthly/year=2017/part.parquet",
+      "rows": 12,
+      "schema": "frb_all",
+      "sha256": "f32612c6674b37c3060c7bc6d685fb11c541ab1e529cd45ae8e80e7f71a42f46",
+      "table": "rates_monthly",
+      "year": 2017
+    },
+    {
+      "label": "frb_rates_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/frb_rates_monthly/year=2018/part.parquet",
+      "rows": 12,
+      "schema": "frb_all",
+      "sha256": "0c0542d01ffe092b175c208b807737fbfaa0d15c946345387d5412e318e9ed34",
+      "table": "rates_monthly",
+      "year": 2018
+    },
+    {
+      "label": "frb_rates_monthly",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/frb_rates_monthly/year=2019/part.parquet",
+      "rows": 12,
+      "schema": "frb_all",
+      "sha256": "46c949b0e92ae02d2228228f959d27ef909b4a71942134ebc52c0a8bf3db0666",
+      "table": "rates_monthly",
+      "year": 2019
+    },
+    {
+      "label": "cboe_vix_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/cboe_vix_daily/year=2011/part.parquet",
+      "rows": 252,
+      "schema": "cboe_all",
+      "sha256": "b0154d6f3f25042bf1f1f2dfc06ba3db7015f953000c447984550aea2badc62c",
+      "table": "cboe",
+      "year": 2011
+    },
+    {
+      "label": "cboe_vix_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/cboe_vix_daily/year=2012/part.parquet",
+      "rows": 250,
+      "schema": "cboe_all",
+      "sha256": "aca0474ad304aea253d8e1303cb9a4726d49bc9ed07a69dc5eaa6fc0769e2048",
+      "table": "cboe",
+      "year": 2012
+    },
+    {
+      "label": "cboe_vix_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/cboe_vix_daily/year=2013/part.parquet",
+      "rows": 252,
+      "schema": "cboe_all",
+      "sha256": "e2d5c6710b2049cf29cf946cc26ef464eed7f3579c5abf788d58fdacbc4c2b47",
+      "table": "cboe",
+      "year": 2013
+    },
+    {
+      "label": "cboe_vix_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/cboe_vix_daily/year=2014/part.parquet",
+      "rows": 252,
+      "schema": "cboe_all",
+      "sha256": "b066aaff6c4a846759f79c5009c6cfba4fcf8e1aef1c90aee7737961b4461391",
+      "table": "cboe",
+      "year": 2014
+    },
+    {
+      "label": "cboe_vix_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/cboe_vix_daily/year=2015/part.parquet",
+      "rows": 252,
+      "schema": "cboe_all",
+      "sha256": "4bc00cd2da5865bbf0280b89b35f28607f0863d1e3fc8b9b3ac27d4a186d4ca2",
+      "table": "cboe",
+      "year": 2015
+    },
+    {
+      "label": "cboe_vix_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/cboe_vix_daily/year=2016/part.parquet",
+      "rows": 252,
+      "schema": "cboe_all",
+      "sha256": "f1f13c2493c3500defdf68cdabc0dc2f1ea1b0138deadec4319f155b648f0003",
+      "table": "cboe",
+      "year": 2016
+    },
+    {
+      "label": "cboe_vix_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/cboe_vix_daily/year=2017/part.parquet",
+      "rows": 251,
+      "schema": "cboe_all",
+      "sha256": "097d4c76e9438d8bcb86819f246cb1058f6edc7d3368deab37368969985f693a",
+      "table": "cboe",
+      "year": 2017
+    },
+    {
+      "label": "cboe_vix_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/cboe_vix_daily/year=2018/part.parquet",
+      "rows": 251,
+      "schema": "cboe_all",
+      "sha256": "26a78056252f7dfe7fb6872e1167f9ab4f0035f0f8d5bdc61b7ddc56ebe57c98",
+      "table": "cboe",
+      "year": 2018
+    },
+    {
+      "label": "cboe_vix_daily",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/cboe_vix_daily/year=2019/part.parquet",
+      "rows": 252,
+      "schema": "cboe_all",
+      "sha256": "ebc79bf4da05e7ea731b7bbb87979e7e8732141ca2ee5117e556297614965b11",
+      "table": "cboe",
+      "year": 2019
+    },
+    {
+      "label": "ibes_eps_summary",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ibes_eps_summary/year=2011/part.parquet",
+      "rows": 379253,
+      "schema": "tr_ibes",
+      "sha256": "66a68424612f06777d6a926528dda21724c22e44f444259e512a8a67d0bd0bdb",
+      "table": "nstatsum_epsus",
+      "year": 2011
+    },
+    {
+      "label": "ibes_eps_summary",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ibes_eps_summary/year=2012/part.parquet",
+      "rows": 374123,
+      "schema": "tr_ibes",
+      "sha256": "640afdb1517c7e4eb0bd677846555022b75809656cbed52086d61e2c1d302686",
+      "table": "nstatsum_epsus",
+      "year": 2012
+    },
+    {
+      "label": "ibes_eps_summary",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ibes_eps_summary/year=2013/part.parquet",
+      "rows": 376561,
+      "schema": "tr_ibes",
+      "sha256": "543ffa6c901285c79845d2546638b25ade40da1611df3550ffa4d9b75708d662",
+      "table": "nstatsum_epsus",
+      "year": 2013
+    },
+    {
+      "label": "ibes_eps_summary",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ibes_eps_summary/year=2014/part.parquet",
+      "rows": 418054,
+      "schema": "tr_ibes",
+      "sha256": "4926e07b6bfef59a5ce0d4da670c1bcec3acb3f598fe859266dc8f052f8bfc26",
+      "table": "nstatsum_epsus",
+      "year": 2014
+    },
+    {
+      "label": "ibes_eps_summary",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ibes_eps_summary/year=2015/part.parquet",
+      "rows": 431996,
+      "schema": "tr_ibes",
+      "sha256": "afc34b22edb1750e8a7a6d074c651c104b8e8e21635a51d27a4f96d877bf6e2d",
+      "table": "nstatsum_epsus",
+      "year": 2015
+    },
+    {
+      "label": "ibes_eps_summary",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ibes_eps_summary/year=2016/part.parquet",
+      "rows": 425505,
+      "schema": "tr_ibes",
+      "sha256": "93260fc2a7d0e4fba630108a4ae7ecd9d8b9407dcbeba344942d3f98ff04f36b",
+      "table": "nstatsum_epsus",
+      "year": 2016
+    },
+    {
+      "label": "ibes_eps_summary",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ibes_eps_summary/year=2017/part.parquet",
+      "rows": 413195,
+      "schema": "tr_ibes",
+      "sha256": "19727ab60a8d601ab00a3c732c0b8c8bcfd21b918fe078400214257538490a46",
+      "table": "nstatsum_epsus",
+      "year": 2017
+    },
+    {
+      "label": "ibes_eps_summary",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ibes_eps_summary/year=2018/part.parquet",
+      "rows": 409003,
+      "schema": "tr_ibes",
+      "sha256": "30c0230f247401b7088524b5350ecab076a5de6024ec09bf311dca1b43c12a48",
+      "table": "nstatsum_epsus",
+      "year": 2018
+    },
+    {
+      "label": "ibes_eps_summary",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ibes_eps_summary/year=2019/part.parquet",
+      "rows": 406854,
+      "schema": "tr_ibes",
+      "sha256": "84715a24b1f4dbefd5e802e00d386315fb6b132d22526c9f1a2db22e85acf5eb",
+      "table": "nstatsum_epsus",
+      "year": 2019
+    }
+  ],
+  "pid": 1449980,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "start_year": 2011
+}

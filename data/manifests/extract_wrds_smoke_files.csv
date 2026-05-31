@@ -1,0 +1,13 @@
+path,rows,sha256,label,year,schema,table
+/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_meta/year=2018/part.parquet,1000,0c7609b2cb88a5a838b728ce46524600c557117bf1fe81e723d37e1001f78465,patents_meta,2018.0,wrdsapps_patents,uspatents_meta
+/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_gvkey_linking/part.parquet,1000,cdb9be16b88af19baa468ec427add75cf535740e885893d98805b03624dc46d1,patents_gvkey_linking,,wrdsapps_patents,uspatents_gvkey_linking
+/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/patents_citations/year=2018/part.parquet,1000,f37caf67899fb1c8c5c977882e23b3dae2a224e46ed6bb70dfdb22701dfb508c,patents_citations,2018.0,wrdsapps_patents,uspatents_citations
+/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_monthly/year=2018/part.parquet,1000,cab0d79de97a877b30043f1d15562e263d86b3cc88f8f1c26aaf4ca75735825b,crsp_monthly,2018.0,crsp_a_stock,msf_v2
+/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_daily/year=2018/part.parquet,1000,772a50d272c3279cc079922557a57adec4b38b57e9121ba23e26aa694579af6b,crsp_daily,2018.0,crsp_a_stock,dsf_v2
+/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/crsp_names/part.parquet,1000,dbc380be86b6e64c924a78084b7f8c34bc2c68fcacc381fb2ad5925b4ab1520c,crsp_names,,crsp_a_stock,stocknames_v2
+/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ccm_link/part.parquet,1000,988276aba2438e8743a0353448283e7100fa650e55730d48215b020f6f372448,ccm_link,,crsp_a_ccm,ccmxpf_linktable
+/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/comp_funda/year=2018/part.parquet,1000,2b2926d62059b981172f089ba0e76478b7a9350b8363e623f63ab5049a320a85,comp_funda,2018.0,comp_na_daily_all,funda
+/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ff_fivefactors_monthly/year=2018/part.parquet,12,6c3b0fff4a41500069bac01587e80a923a903284501a647d98541d46b2f64cb2,ff_fivefactors_monthly,2018.0,ff_all,fivefactors_monthly
+/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/frb_rates_monthly/year=2018/part.parquet,12,0c0542d01ffe092b175c208b807737fbfaa0d15c946345387d5412e318e9ed34,frb_rates_monthly,2018.0,frb_all,rates_monthly
+/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/cboe_vix_daily/year=2018/part.parquet,251,26a78056252f7dfe7fb6872e1167f9ab4f0035f0f8d5bdc61b7ddc56ebe57c98,cboe_vix_daily,2018.0,cboe_all,cboe
+/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ibes_eps_summary/year=2018/part.parquet,1000,64628189691920f895bf825aaab5f53ec295ec848096d24f046d2ff14be8eeaf,ibes_eps_summary,2018.0,tr_ibes,nstatsum_epsus

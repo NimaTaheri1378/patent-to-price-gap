@@ -1,0 +1,20 @@
+{
+  "command": "make-figures",
+  "created_utc": "2026-05-31T22:11:37+00:00",
+  "figures": [
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/decile_long_short.png",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/decile_long_short.svg",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/decile_long_short.pdf",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_drift.png",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_drift.svg",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_drift.pdf",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/patent_citation_map.png",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/patent_citation_map.svg",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/patent_citation_map.pdf"
+  ],
+  "git_sha": null,
+  "pid": 1451223,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap"
+}

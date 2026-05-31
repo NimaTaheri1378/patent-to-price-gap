@@ -1,0 +1,28 @@
+sample:
+  warmup_start: "2011-01-01"
+  live_start: "2011-01-01"
+  train_end: "2016-12-31"
+  validation_start: "2017-01-01"
+  validation_end: "2017-12-31"
+  oos_start: "2018-01-01"
+  oos_end: "2019-12-31"
+  holdout_start: null
+  note: "WRDS patent entitlement audited on 2026-05-31 covers grant dates 2011-01-04 through 2019-12-31."
+
+timing:
+  patent_activation: "next_trading_day_after_grant_date"
+  accounting_lag_months: 6
+  rebalance_frequency: "monthly"
+
+compute:
+  random_seed: 1378
+  cpu_threads: 32
+  memory_gb: 200
+  gpu_count: 2
+  embedding_model: "AI-Growth-Lab/PatentSBERTa"
+
+backtest:
+  long_short_deciles: [1, 10]
+  cost_bps_one_way: [5, 10, 25, 50]
+  exclude_share_codes: []
+  min_price: 5

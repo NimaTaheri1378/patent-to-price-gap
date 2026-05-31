@@ -1,0 +1,42 @@
+wrds:
+  exact_schemas:
+    - wrdsapps_patents
+    - crsp_a_stock
+    - crsp_a_ccm
+    - comp_na_daily_all
+    - ff_all
+    - frb_all
+    - tr_ibes
+    - cboe_all
+  schema_patterns:
+    - patent
+    - crsp
+    - comp
+    - ccm
+    - ff
+    - fama
+    - french
+    - frb
+    - treasury
+    - ibes
+    - cboe
+    - optionm
+
+external:
+  fred:
+    key_env: FRED_API_KEY
+    required_for: macro_vintages
+  bls:
+    key_env: BLS_API_KEY
+    required_for: optional_macro_robustness
+  bea:
+    key_env: BEA_API_KEY
+    required_for: optional_macro_robustness
+  eia:
+    key_env: EIA_API_KEY
+    required_for: optional_energy_robustness
+  sec_edgar:
+    user_agent_env: SEC_EDGAR_USER_AGENT
+    required_for: optional_filing_controls
+  uspto:
+    required_for: patent_text_or_classification_enrichment_if_wrds_lacks_fields
