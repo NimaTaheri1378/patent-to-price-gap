@@ -56,6 +56,10 @@ def _pretty_label(value: str) -> str:
         "delay_2m": "Delay 2m",
         "monthly_rank_ic": "Rank IC",
         "high_low_return": "High-minus-low",
+        "monthly": "Monthly",
+        "event": "Event",
+        "walk_lightgbm": "Walk-forward LightGBM",
+        "walk_elastic_net": "Walk-forward Elastic Net",
     }
     return labels.get(value, value.replace("_", " "))
 
@@ -63,6 +67,27 @@ def _pretty_label(value: str) -> str:
 def _model_label(value: str) -> str:
     labels = {"elastic_net": "Elastic Net", "lightgbm": "LightGBM"}
     return labels.get(str(value), str(value).replace("_", " ").title())
+
+
+def _sleeve_label(value: str) -> str:
+    text = str(value)
+    replacements = {
+        "broad_walk_lightgbm": "Broad LightGBM",
+        "patent_intensive_walk_lightgbm": "Patent-intensive LightGBM",
+        "broad_innovation_signal": "Broad innovation signal",
+    }
+    if text in replacements:
+        return replacements[text]
+    if text.startswith("event_"):
+        body = text.removeprefix("event_")
+        horizon = ""
+        for suffix in ("_5d", "_20d", "_60d"):
+            if body.endswith(suffix):
+                body = body[: -len(suffix)]
+                horizon = suffix.removeprefix("_")
+                break
+        return f"Event {_pretty_label(body)} / {horizon}" if horizon else f"Event {_pretty_label(body)}"
+    return text.replace("_", " ").title()
 
 
 def _save_all(fig, fig_dir, stem: str, outputs: list[str]) -> None:
@@ -121,6 +146,56 @@ def run_make_figures(root: str | None = None) -> dict:
                 fig.savefig(out, dpi=220)
                 outputs.append(str(out))
             plt.close(fig)
+
+    sleeve_summary_path = paths.outputs / "tables" / "portfolio_sleeve_summary.parquet"
+    if sleeve_summary_path.exists():
+        sleeve = pd.read_parquet(sleeve_summary_path)
+        if not sleeve.empty and {"sleeve", "sleeve_type", "mean_return"}.issubset(sleeve.columns):
+            use = sleeve.copy()
+            use["plot_return"] = np.where(use["sleeve_type"].eq("monthly") & use["annualized_return"].notna(), use["annualized_return"], use["mean_return"])
+            use["plot_label"] = use["sleeve"].map(_sleeve_label)
+            use = use.sort_values("plot_return")
+            if len(use) > 16:
+                use = use.tail(16)
+            fig, ax = plt.subplots(figsize=(8.4, 5.4), constrained_layout=True)
+            colors = np.where(use["plot_return"] >= 0, "#2f6f5e", "#b35c44")
+            ax.barh(use["plot_label"], use["plot_return"], color=colors)
+            ax.axvline(0, color="black", lw=0.8)
+            ax.set_title("Portfolio Sleeves")
+            ax.set_xlabel("Annualized monthly return or event-window return")
+            if "tstat_hac" in use.columns:
+                xmin, xmax = ax.get_xlim()
+                span = xmax - xmin if xmax > xmin else 1.0
+                ax.set_xlim(xmin - 0.14 * span, xmax + 0.14 * span)
+                xmin, xmax = ax.get_xlim()
+                span = xmax - xmin
+                for y, row in enumerate(use.itertuples(index=False)):
+                    val = float(row.plot_return)
+                    tstat = getattr(row, "tstat_hac", np.nan)
+                    if pd.notna(tstat):
+                        ax.text(val + (0.016 * span if val >= 0 else -0.016 * span), y, f"t={tstat:.2f}", va="center", ha="left" if val >= 0 else "right", fontsize=8)
+            _save_all(fig, fig_dir, "portfolio_sleeve_summary", outputs)
+            plt.close(fig)
+
+    sleeve_cost_path = paths.outputs / "tables" / "portfolio_sleeve_costs.parquet"
+    if sleeve_cost_path.exists():
+        sleeve_cost = pd.read_parquet(sleeve_cost_path)
+        if not sleeve_cost.empty and {"sleeve", "cost_bps_one_way", "net_mean_return"}.issubset(sleeve_cost.columns):
+            use = sleeve_cost[sleeve_cost["cost_bps_one_way"].isin([5, 10, 25, 50])].copy()
+            use["plot_return"] = np.where(use["net_annualized_return"].notna(), use["net_annualized_return"], use["net_mean_return"])
+            keep = use.groupby("sleeve")["plot_return"].mean().abs().sort_values().tail(5).index
+            use = use[use["sleeve"].isin(keep)].copy()
+            if not use.empty:
+                fig, ax = plt.subplots(figsize=(8.0, 4.8), constrained_layout=True)
+                for sleeve_name, group in use.sort_values("cost_bps_one_way").groupby("sleeve"):
+                    ax.plot(group["cost_bps_one_way"], group["plot_return"], marker="o", lw=1.8, label=_sleeve_label(str(sleeve_name)))
+                ax.axhline(0, color="black", lw=0.8)
+                ax.set_title("Portfolio Sleeve Cost Frontier")
+                ax.set_xlabel("One-way cost, bps")
+                ax.set_ylabel("Net return")
+                ax.legend(frameon=False, fontsize=8, loc="best")
+                _save_all(fig, fig_dir, "portfolio_sleeve_costs", outputs)
+                plt.close(fig)
 
     alpha_path = paths.outputs / "tables" / "factor_alpha.parquet"
     if alpha_path.exists():

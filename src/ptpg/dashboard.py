@@ -56,6 +56,28 @@ def _bar_colors(values: pd.Series) -> np.ndarray:
     return np.where(pd.to_numeric(values, errors="coerce").fillna(0) >= 0, "#2f6f5e", "#b35c44")
 
 
+def _sleeve_label(value: str) -> str:
+    text = str(value)
+    replacements = {
+        "broad_walk_lightgbm": "Broad LightGBM",
+        "patent_intensive_walk_lightgbm": "Patent-intensive LightGBM",
+        "broad_innovation_signal": "Broad innovation signal",
+    }
+    if text in replacements:
+        return replacements[text]
+    if text.startswith("event_"):
+        body = text.removeprefix("event_")
+        horizon = ""
+        for suffix in ("_5d", "_20d", "_60d"):
+            if body.endswith(suffix):
+                body = body[: -len(suffix)]
+                horizon = suffix.removeprefix("_")
+                break
+        label = SIGNAL_LABELS.get(body, body.replace("_", " "))
+        return f"Event {label} / {horizon}" if horizon else f"Event {label}"
+    return text.replace("_", " ").title()
+
+
 def _rank_ic_card(paths, include_js: bool) -> str:
     rank = _read_table(paths, "signal_rank_ic_summary")
     if rank.empty or not {"label", "mean_ic"}.issubset(rank.columns):
@@ -132,6 +154,33 @@ def _walk_forward_card(paths, include_js: bool) -> str:
     fig.update_layout(title="Walk-Forward Cumulative Returns and Calibration", xaxis_title="Month / decile", yaxis_title="Return", height=430, margin=dict(l=60, r=30, t=55, b=45))
     fig.add_hline(y=0, line_width=1, line_color="#222")
     return f'<section class="card"><h2>Walk-Forward Models</h2>{_fig_html(fig, include_js, "ptpg-walk-forward-models")}</section>'
+
+
+def _portfolio_sleeves_card(paths, include_js: bool) -> str:
+    summary = _read_table(paths, "portfolio_sleeve_summary")
+    costs = _read_table(paths, "portfolio_sleeve_costs")
+    if summary.empty and costs.empty:
+        return _empty_card("Portfolio Sleeves", "No portfolio sleeve diagnostics found.")
+    fig = go.Figure()
+    if not summary.empty and {"sleeve", "sleeve_type", "mean_return"}.issubset(summary.columns):
+        use = summary.copy()
+        annualized = pd.to_numeric(use.get("annualized_return", np.nan), errors="coerce")
+        use["plot_return"] = np.where(use["sleeve_type"].eq("monthly") & annualized.notna(), annualized, pd.to_numeric(use["mean_return"], errors="coerce"))
+        use["plot_label"] = use["sleeve"].map(_sleeve_label)
+        use = use.sort_values("plot_return")
+        fig.add_trace(go.Bar(x=use["plot_return"], y=use["plot_label"], orientation="h", marker_color=_bar_colors(use["plot_return"]), name="Gross"))
+    if not costs.empty and {"sleeve", "cost_bps_one_way", "net_mean_return"}.issubset(costs.columns):
+        ten = costs[costs["cost_bps_one_way"].eq(10)].copy()
+        if not ten.empty:
+            annualized = pd.to_numeric(ten.get("net_annualized_return", np.nan), errors="coerce")
+            ten["plot_return"] = np.where(annualized.notna(), annualized, pd.to_numeric(ten["net_mean_return"], errors="coerce"))
+            ten["plot_label"] = ten["sleeve"].map(_sleeve_label)
+            fig.add_trace(go.Scatter(x=ten["plot_return"], y=ten["plot_label"], mode="markers", marker=dict(color="#455a64", size=8), name="Net, 10 bps"))
+    if not fig.data:
+        return _empty_card("Portfolio Sleeves", "Portfolio sleeve tables exist, but no plottable rows were available.")
+    fig.update_layout(title="Broad, Patent-Intensive, and Event Sleeves", xaxis_title="Return", yaxis_title="", height=520, margin=dict(l=205, r=30, t=55, b=45))
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Portfolio Sleeves</h2>{_fig_html(fig, include_js, "ptpg-portfolio-sleeves")}</section>'
 
 
 def _queue_timing_card(paths, include_js: bool) -> str:
@@ -400,6 +449,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _bootstrap_placebo_card(paths, include_js=False),
         _robustness_card(paths, include_js=False),
         _walk_forward_card(paths, include_js=False),
+        _portfolio_sleeves_card(paths, include_js=False),
         _queue_timing_card(paths, include_js=False),
         _pretrend_card(paths, include_js=False),
         _event_placebo_card(paths, include_js=False),

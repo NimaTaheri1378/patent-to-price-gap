@@ -109,6 +109,10 @@ def main() -> None:
     sub.add_parser("backtest", parents=[root_parent], help="Alias for train-baselines")
     evaluate = sub.add_parser("evaluate-portfolios", parents=[root_parent], help="Compute cost-aware portfolio and factor-alpha diagnostics")
     evaluate.add_argument("--cost-bps", default="5,10,25,50")
+    sleeves = sub.add_parser("portfolio-sleeves", parents=[root_parent], help="Run broad, patent-intensive, and event-sleeve portfolio diagnostics")
+    sleeves.add_argument("--cost-bps", default="5,10,25,50")
+    sleeves.add_argument("--min-month-obs", type=int, default=40)
+    sleeves.add_argument("--quantiles", type=int, default=10)
     empirical = sub.add_parser("empirical-extensions", parents=[root_parent], help="Run robustness, horse-race, state, and event-heterogeneity tests")
     empirical.add_argument("--min-month-obs", type=int, default=40)
     empirical.add_argument("--quantiles", type=int, default=10)
@@ -202,6 +206,11 @@ def main() -> None:
     elif args.cmd == "evaluate-portfolios":
         costs = [int(x.strip()) for x in args.cost_bps.split(",") if x.strip()]
         _print(run_evaluate_portfolios(root, cost_bps=costs))
+    elif args.cmd == "portfolio-sleeves":
+        from .portfolio_sleeves import run_portfolio_sleeves
+
+        costs = [int(x.strip()) for x in args.cost_bps.split(",") if x.strip()]
+        _print(run_portfolio_sleeves(root, quantiles=args.quantiles, min_month_obs=args.min_month_obs, cost_bps=costs))
     elif args.cmd == "empirical-extensions":
         _print(run_empirical_extensions(root, min_month_obs=args.min_month_obs, quantiles=args.quantiles))
     elif args.cmd == "walk-forward-models":

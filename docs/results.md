@@ -21,6 +21,9 @@ Headline diagnostics:
 - The patent-set encoder has held-out rank IC 0.1082 in the model manifest, but its current sparse monthly portfolio implementation is negative and should not be used as a trading result.
 - LightGBM rank IC is 0.1099 and the tabular GPU model rank IC is 0.1202; both OOS R2 values remain negative.
 - The evaluated patent-set portfolio has negative factor-adjusted alpha, roughly -3.1% to -4.1% annualized across CAPM/FF specifications.
+- Portfolio sleeve diagnostics now separate broad monthly, patent-intensive monthly, and grant-event sleeves. The broad walk-forward LightGBM sleeve earns 9.59% annualized gross with HAC t-statistic 1.50; after 10 bps one-way costs it falls to 8.21%, and after 50 bps it falls to 2.72%.
+- The patent-intensive walk-forward LightGBM sleeve is positive but weaker: 8.98% annualized gross, HAC t-statistic 1.18, and 7.58% after 10 bps one-way costs.
+- Event sleeves are mixed. Sorting grant events by grant-value proxy is positive over 20 and 60 trading days, with mean high-minus-low returns of 0.26% and 0.42%; event sleeves sorted on the WRDS innovation signal are negative, especially over 60 trading days.
 - Strict annual walk-forward validation now covers 2015-2019. Elastic Net has mean monthly rank IC 0.0068 and an economically flat high-minus-low return. Optuna-selected LightGBM has pooled rank IC 0.0483 and a 9.68% annualized high-minus-low return, but its mean monthly rank IC is -0.0103 and OOS R2 remains negative.
 - Robustness diagnostics cover 32 signal-specification cells and 3,024 signal-month cells. Self novelty and obsolescence hazard are positive in the all-stock, nonmicrocap, liquid-price, and delayed specifications, but the effects disappear after within-industry neutralization and among patent-active firms.
 - The WRDS innovation signal is consistently negative across the main robustness screens: -5.6% annualized in all stocks, -4.9% excluding microcaps, -4.2% in the liquid price-at-least-5 screen, and nearly zero after industry neutralization.
@@ -49,7 +52,7 @@ The proposal-grade enrichment/modeling path now includes:
 - a GPU patent-set encoder over active patent portfolios,
 - strict annual walk-forward Elastic Net and Optuna-LightGBM horse races,
 - IBES attention controls and VIX state interactions,
-- factor-alpha, transaction-cost, state-dependent, event-heterogeneity, queue-timing identification, pre-trend and fake-date placebos, within-firm event validation, robustness, capacity, bootstrap, placebo, calibration, TreeSHAP-style interpretability, and Fama-MacBeth horse-race diagnostics,
+- factor-alpha, transaction-cost, broad/patent-intensive/event sleeves, state-dependent, event-heterogeneity, queue-timing identification, pre-trend and fake-date placebos, within-firm event validation, robustness, capacity, bootstrap, placebo, calibration, TreeSHAP-style interpretability, and Fama-MacBeth horse-race diagnostics,
 - expanded static figure pack and interactive dashboard.
 
 ![Strict walk-forward rank IC](figures/walk_forward_rank_ic.png)
@@ -67,6 +70,10 @@ The proposal-grade enrichment/modeling path now includes:
 ![Walk-forward model comparison](figures/model_comparison.png)
 
 ![Walk-forward calibration](figures/walk_forward_calibration.png)
+
+![Portfolio sleeve summary](figures/portfolio_sleeve_summary.png)
+
+![Portfolio sleeve cost frontier](figures/portfolio_sleeve_costs.png)
 
 ![LightGBM TreeSHAP feature attribution](figures/shap_feature_summary.png)
 

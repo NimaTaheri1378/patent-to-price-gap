@@ -27,6 +27,8 @@ The identification-diagnostics layer uses WRDS application and grant dates to co
 
 The event-validation layer adds two tighter timing checks. First, it computes returns after fake grant dates 180 and 365 calendar days before the actual grant date using the same stock's CRSP daily returns, then compares actual and fake event means by calendar month with HAC time-series inference. Second, it estimates within-firm event slopes by demeaning patent signals and event-window returns within firm, then summarizing monthly cross-sectional slopes over time.
 
+The portfolio-sleeves layer implements the proposal's broad, patent-intensive, and event-sleeve reporting hierarchy. Monthly sleeves sort stocks on the strict walk-forward prediction when available and report broad-universe and patent-active variants with turnover, cost drag, and factor alpha. Event sleeves sort patent grants by grant value or patent signals and report high-minus-low event-window returns over 5, 20, and 60 trading days.
+
 ## Evaluation
 
-The evaluation stack reports rank IC, OOS R2, decile monotonicity, factor-adjusted alpha, turnover, transaction-cost sensitivity, event drift, robustness by sample and controls, capacity by dollar-volume tercile, bootstrap uncertainty, placebo fit, calibration, interpretability, and visual diagnostics. Random cross-validation is not used.
+The evaluation stack reports rank IC, OOS R2, decile monotonicity, factor-adjusted alpha, turnover, transaction-cost sensitivity, sleeve-level economics, event drift, robustness by sample and controls, capacity by dollar-volume tercile, bootstrap uncertainty, placebo fit, calibration, interpretability, and visual diagnostics. Random cross-validation is not used.

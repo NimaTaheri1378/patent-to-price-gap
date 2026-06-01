@@ -1,0 +1,49 @@
+{
+  "command": "portfolio-sleeves",
+  "cost_bps": [
+    5,
+    10,
+    25,
+    50
+  ],
+  "created_utc": "2026-06-01T05:49:17+00:00",
+  "event_rows": 148528,
+  "git_sha": null,
+  "min_month_obs": 40,
+  "outputs": {
+    "portfolio_sleeve_alpha": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/portfolio_sleeve_alpha.parquet",
+    "portfolio_sleeve_costs": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/portfolio_sleeve_costs.parquet",
+    "portfolio_sleeve_returns": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/portfolio_sleeve_returns.parquet",
+    "portfolio_sleeve_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/portfolio_sleeve_summary.parquet"
+  },
+  "panel_rows": 765936,
+  "pid": 1484040,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "quantiles": 10,
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "rows": {
+    "portfolio_sleeve_alpha": 60,
+    "portfolio_sleeve_costs": 60,
+    "portfolio_sleeve_returns": 1521,
+    "portfolio_sleeve_summary": 15
+  },
+  "sleeves": [
+    "broad_innovation_signal",
+    "broad_walk_lightgbm",
+    "event_embedding_grant_value_20d",
+    "event_embedding_grant_value_5d",
+    "event_embedding_grant_value_60d",
+    "event_grant_value_proxy_20d",
+    "event_grant_value_proxy_5d",
+    "event_grant_value_proxy_60d",
+    "event_innovation_signal_20d",
+    "event_innovation_signal_5d",
+    "event_innovation_signal_60d",
+    "event_novelty_self_20d",
+    "event_novelty_self_5d",
+    "event_novelty_self_60d",
+    "patent_intensive_walk_lightgbm"
+  ],
+  "status": "ok"
+}
