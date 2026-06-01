@@ -542,6 +542,38 @@ def run_make_figures(root: str | None = None) -> dict:
                 _save_all(fig, fig_dir, "portfolio_risk_diagnostics", outputs)
                 plt.close(fig)
 
+    exposure_summary_path = paths.outputs / "tables" / "factor_exposure_summary.parquet"
+    exposure_loadings_path = paths.outputs / "tables" / "factor_loadings.parquet"
+    if exposure_summary_path.exists() and exposure_loadings_path.exists():
+        exposure = pd.read_parquet(exposure_summary_path)
+        loadings = pd.read_parquet(exposure_loadings_path)
+        req_summary = {"strategy", "strategy_label", "return_type", "spec", "alpha_annualized"}
+        req_loadings = {"strategy", "return_type", "spec", "factor_label", "beta"}
+        if not exposure.empty and not loadings.empty and req_summary.issubset(exposure.columns) and req_loadings.issubset(loadings.columns):
+            use_summary = exposure[exposure["return_type"].astype(str).eq("net") & exposure["spec"].astype(str).eq("ff5_mom")].copy()
+            use_loadings = loadings[loadings["return_type"].astype(str).eq("net") & loadings["spec"].astype(str).eq("ff5_mom")].copy()
+            if not use_summary.empty and not use_loadings.empty:
+                use_summary["alpha_annualized"] = pd.to_numeric(use_summary["alpha_annualized"], errors="coerce")
+                keep = use_summary.dropna(subset=["alpha_annualized"]).sort_values("alpha_annualized", key=lambda s: s.abs()).tail(10)
+                use_loadings = use_loadings[use_loadings["strategy"].isin(set(keep["strategy"]))].copy()
+                use_loadings["beta"] = pd.to_numeric(use_loadings["beta"], errors="coerce")
+                pivot = use_loadings.pivot_table(index="strategy", columns="factor_label", values="beta", aggfunc="mean").reindex(keep["strategy"].tolist())
+                labels = keep.set_index("strategy")["strategy_label"].to_dict()
+                pivot.index = [labels.get(idx, idx) for idx in pivot.index]
+                if not pivot.empty:
+                    fig, ax = plt.subplots(figsize=(10.8, max(4.8, 0.36 * len(pivot.index) + 1.8)), constrained_layout=True)
+                    vmax = float(np.nanmax(np.abs(pivot.to_numpy(dtype=float)))) if np.isfinite(pivot.to_numpy(dtype=float)).any() else 1.0
+                    im = ax.imshow(pivot.to_numpy(dtype=float), cmap="RdBu", vmin=-vmax, vmax=vmax, aspect="auto")
+                    ax.set_xticks(np.arange(len(pivot.columns)))
+                    ax.set_xticklabels(pivot.columns, rotation=25, ha="right")
+                    ax.set_yticks(np.arange(len(pivot.index)))
+                    ax.set_yticklabels(pivot.index)
+                    ax.set_title("Net FF5 + Momentum Factor Loadings")
+                    cbar = fig.colorbar(im, ax=ax, fraction=0.035, pad=0.02)
+                    cbar.set_label("Beta")
+                    _save_all(fig, fig_dir, "factor_exposure_loadings", outputs)
+                    plt.close(fig)
+
     ablation_path = paths.outputs / "tables" / "feature_ablation_summary.parquet"
     if ablation_path.exists():
         ablation = pd.read_parquet(ablation_path)

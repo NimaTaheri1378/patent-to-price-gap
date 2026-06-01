@@ -20,6 +20,7 @@ from .embeddings import run_embed_patents
 from .technology_features import run_build_technology_features
 from .evaluation import run_evaluate_portfolios
 from .empirical_extensions import run_empirical_extensions
+from .factor_exposures import run_factor_exposure_diagnostics
 from .feature_ablation import run_feature_ablation
 from .holding_period import run_holding_period_diagnostics
 from .risk_diagnostics import run_portfolio_risk_diagnostics
@@ -137,6 +138,8 @@ def main() -> None:
     holding.add_argument("--min-month-obs", type=int, default=30)
     risk = sub.add_parser("portfolio-risk-diagnostics", parents=[root_parent], help="Summarize portfolio Sharpe, Sortino, drawdown, and tail risk")
     risk.add_argument("--cost-bps", type=int, default=10)
+    exposure = sub.add_parser("factor-exposure-diagnostics", parents=[root_parent], help="Decompose portfolio returns into factor loadings and alphas")
+    exposure.add_argument("--min-months", type=int, default=24)
     sub.add_parser("robustness-diagnostics", parents=[root_parent], help="Run microcap, liquidity, delay, industry-neutral, and capacity diagnostics")
     stats = sub.add_parser("statistical-validation", parents=[root_parent], help="Run bootstrap, subperiod, placebo, model-comparison, and calibration diagnostics")
     stats.add_argument("--block-length", type=int, default=6)
@@ -241,6 +244,8 @@ def main() -> None:
         _print(run_holding_period_diagnostics(root, horizons=horizons, quantiles=args.quantiles, min_month_obs=args.min_month_obs))
     elif args.cmd == "portfolio-risk-diagnostics":
         _print(run_portfolio_risk_diagnostics(root, cost_bps=args.cost_bps))
+    elif args.cmd == "factor-exposure-diagnostics":
+        _print(run_factor_exposure_diagnostics(root, min_months=args.min_months))
     elif args.cmd == "robustness-diagnostics":
         _print(run_robustness_diagnostics(root))
     elif args.cmd == "statistical-validation":

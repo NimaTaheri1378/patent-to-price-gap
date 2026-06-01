@@ -25,6 +25,8 @@ The holding-period diagnostics reuse the frozen annual walk-forward scores and e
 
 The portfolio-risk diagnostics consolidate the out-of-sample return streams from the main decile backtest, strict walk-forward models, feature ablations, portfolio sleeves, and holding-period tests. For each stream, the diagnostics report gross and 10 bps one-way net annualized returns, volatility, Sharpe, Sortino, maximum drawdown, hit rate, tail loss, and HAC t-statistics.
 
+The factor-exposure diagnostics regress monthly gross and net return streams on CAPM, FF3, FF5, and FF5 plus momentum factors. The output decomposes realized returns into annualized alpha, factor contributions, residual volatility, R2, HAC t-statistics, and individual factor betas.
+
 ## Empirical Extensions
 
 The robustness, validation, and interpretability layers now report signal-by-signal monthly rank IC, high-minus-low portfolio returns, factor alphas by signal, Fama-MacBeth horse races with z-scored point-in-time predictors, state-dependent sorts, grant-event heterogeneity, sample screens, signal delays, industry-neutral sorts, liquidity-capacity splits, block-bootstrap confidence intervals, month-shuffled placebo sorts, walk-forward model-comparison differences, strict feature-ablation differences, prediction-decile calibration, and TreeSHAP-style LightGBM feature attribution. The event heterogeneity tests form terciles within grant month and summarize high-minus-low post-grant returns with HAC time-series inference over calendar months.
@@ -37,4 +39,4 @@ The portfolio-sleeves layer implements the proposal's broad, patent-intensive, a
 
 ## Evaluation
 
-The evaluation stack reports rank IC, OOS R2, decile monotonicity, factor-adjusted alpha, turnover, transaction-cost sensitivity, sleeve-level and feature-ablation economics, holding-period decay, Sharpe, Sortino, maximum drawdown, event drift, robustness by sample and controls, capacity by dollar-volume tercile, bootstrap uncertainty, placebo fit, calibration, interpretability, and visual diagnostics. Random cross-validation is not used.
+The evaluation stack reports rank IC, OOS R2, decile monotonicity, factor-adjusted alpha, factor load decomposition, turnover, transaction-cost sensitivity, sleeve-level and feature-ablation economics, holding-period decay, Sharpe, Sortino, maximum drawdown, event drift, robustness by sample and controls, capacity by dollar-volume tercile, bootstrap uncertainty, placebo fit, calibration, interpretability, and visual diagnostics. Random cross-validation is not used.

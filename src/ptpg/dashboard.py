@@ -242,6 +242,32 @@ def _risk_diagnostics_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Portfolio Risk</h2>{_fig_html(fig, include_js, "ptpg-portfolio-risk")}</section>'
 
 
+def _factor_exposure_card(paths, include_js: bool) -> str:
+    summary = _read_table(paths, "factor_exposure_summary")
+    loadings = _read_table(paths, "factor_loadings")
+    required_summary = {"strategy", "strategy_label", "return_type", "spec", "alpha_annualized"}
+    required_loadings = {"strategy", "return_type", "spec", "factor_label", "beta"}
+    if summary.empty or loadings.empty or not required_summary.issubset(summary.columns) or not required_loadings.issubset(loadings.columns):
+        return _empty_card("Factor Exposures", "No factor exposure decomposition found.")
+    use_summary = summary[summary["return_type"].astype(str).eq("net") & summary["spec"].astype(str).eq("ff5_mom")].copy()
+    use_loadings = loadings[loadings["return_type"].astype(str).eq("net") & loadings["spec"].astype(str).eq("ff5_mom")].copy()
+    if use_summary.empty or use_loadings.empty:
+        return _empty_card("Factor Exposures", "No net FF5 plus momentum exposure rows found.")
+    use_summary["alpha_annualized"] = pd.to_numeric(use_summary["alpha_annualized"], errors="coerce")
+    keep = use_summary.dropna(subset=["alpha_annualized"]).sort_values("alpha_annualized", key=lambda s: s.abs()).tail(10)
+    use_loadings = use_loadings[use_loadings["strategy"].isin(set(keep["strategy"]))].copy()
+    use_loadings["beta"] = pd.to_numeric(use_loadings["beta"], errors="coerce")
+    pivot = use_loadings.pivot_table(index="strategy", columns="factor_label", values="beta", aggfunc="mean")
+    labels = keep.set_index("strategy")["strategy_label"].to_dict()
+    pivot = pivot.reindex(keep["strategy"].tolist())
+    pivot.index = [labels.get(idx, idx) for idx in pivot.index]
+    if pivot.empty:
+        return _empty_card("Factor Exposures", "Factor exposure rows were empty after cleaning.")
+    fig = go.Figure(go.Heatmap(z=pivot.to_numpy(dtype=float), x=pivot.columns, y=pivot.index, colorscale="RdBu", zmid=0, colorbar_title="Beta"))
+    fig.update_layout(title="Net FF5 + Momentum Factor Loadings", height=max(430, 38 * len(pivot.index) + 130), margin=dict(l=260, r=30, t=55, b=75))
+    return f'<section class="card"><h2>Factor Exposures</h2>{_fig_html(fig, include_js, "ptpg-factor-exposures")}</section>'
+
+
 def _feature_ablation_card(paths, include_js: bool) -> str:
     summary = _read_table(paths, "feature_ablation_summary")
     required = {"model", "feature_group", "mean_monthly_rank_ic", "annualized_high_low"}
@@ -628,6 +654,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _walk_forward_card(paths, include_js=False),
         _holding_period_card(paths, include_js=False),
         _risk_diagnostics_card(paths, include_js=False),
+        _factor_exposure_card(paths, include_js=False),
         _feature_ablation_card(paths, include_js=False),
         _feature_ablation_economics_card(paths, include_js=False),
         _portfolio_sleeves_card(paths, include_js=False),

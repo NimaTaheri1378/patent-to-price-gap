@@ -29,6 +29,7 @@ Headline diagnostics:
 - The feature-ablation economics layer adds turnover, transaction-cost frontiers, and factor alphas to the same out-of-sample portfolios. At 10 bps one-way costs, LightGBM controls-only earns 6.71% annualized net, WRDS patent-plus-controls earns 10.51% with HAC t-statistic 1.90, semantic patent-plus-controls earns 11.84% with t-statistic 2.30, and the full feature set earns 8.99%. FF5 plus momentum alphas are also positive for the LightGBM ablations, with semantic patent-plus-controls at 16.95% annualized and HAC t-statistic 3.30. Average monthly turnover is high, around 57%-58% for LightGBM, so implementation realism remains central.
 - Holding-period diagnostics evaluate the frozen walk-forward scores over 1, 3, 6, and 12 month outcome windows. LightGBM is strongest at short horizons: 7.00% annualized high-minus-low at 1 month with HAC t-statistic 1.50 and 7.65% at 3 months with t-statistic 2.01, then decays to 3.91% at 6 months and 2.28% at 12 months. Elastic Net remains economically flat. Average LightGBM turnover is around 55%-57%, so longer-horizon implementation still faces high turnover.
 - Portfolio-risk diagnostics now consolidate 34 gross and net return streams from 2,667 monthly or event-window observations. The best 10 bps net risk-adjusted stream is LightGBM semantic patent-plus-controls, with 11.84% annualized net return, net Sharpe 0.98, net Sortino 1.81, maximum drawdown -11.34%, and HAC t-statistic 2.75. WRDS patent-plus-controls is next at 10.51% annualized net, net Sharpe 0.82, and maximum drawdown -12.23%. The broad implemented LightGBM sleeve is still positive after costs but carries a lower net Sharpe of 0.54 and maximum drawdown -24.31%.
+- Factor-exposure diagnostics decompose 936 monthly portfolio observations into 112 CAPM/FF3/FF5/FF5 plus momentum regressions and 420 factor loadings. The LightGBM semantic patent-plus-controls stream has 15.55% FF5 plus momentum net alpha with HAC t-statistic 3.03; its realized 11.84% net return combines positive alpha with a -3.71% annualized factor contribution. WRDS patent-plus-controls has 15.02% net alpha with t-statistic 2.89. The broad walk-forward LightGBM stream has 11.75% net alpha with t-statistic 2.41 and low FF5 plus momentum R2 of 9.5%, so the main positive LightGBM portfolio evidence is not simply a standard-factor loading.
 - Robustness diagnostics cover 32 signal-specification cells and 3,024 signal-month cells. Self novelty and obsolescence hazard are positive in the all-stock, nonmicrocap, liquid-price, and delayed specifications, but the effects disappear after within-industry neutralization and among patent-active firms.
 - The WRDS innovation signal is consistently negative across the main robustness screens: -5.6% annualized in all stocks, -4.9% excluding microcaps, -4.2% in the liquid price-at-least-5 screen, and nearly zero after industry neutralization.
 - Capacity diagnostics split signals into monthly dollar-volume terciles. The walk-forward LightGBM spread is strongest in low-liquidity stocks at 14.6% annualized, while self novelty and obsolescence hazard are small and positive only in the low- and high-liquidity buckets.
@@ -60,6 +61,7 @@ The proposal-grade enrichment/modeling path now includes:
 - strict controls/WRDS/semantic feature-ablation diagnostics,
 - holding-period decay diagnostics,
 - portfolio Sharpe, Sortino, drawdown, and tail-risk diagnostics,
+- factor exposure and alpha decomposition diagnostics,
 - expanded static figure pack and interactive dashboard.
 
 ![Strict walk-forward rank IC](figures/walk_forward_rank_ic.png)
@@ -89,6 +91,8 @@ The proposal-grade enrichment/modeling path now includes:
 ![Holding-period decay](figures/holding_period_decay.png)
 
 ![Portfolio risk diagnostics](figures/portfolio_risk_diagnostics.png)
+
+![Factor exposure loadings](figures/factor_exposure_loadings.png)
 
 ![Portfolio sleeve summary](figures/portfolio_sleeve_summary.png)
 
