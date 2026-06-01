@@ -283,6 +283,100 @@ def _risk_diagnostics_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Portfolio Risk</h2>{_fig_html(fig, include_js, "ptpg-portfolio-risk")}</section>'
 
 
+def _implementation_strategy_card(paths, include_js: bool) -> str:
+    summary = _read_table(paths, "implementation_strategy_summary")
+    required = {
+        "model",
+        "feature_group",
+        "quantiles",
+        "top_net_excess_annualized",
+        "top_net_minus_benchmark_annualized",
+        "net_high_low_annualized",
+        "top_net_minus_benchmark_sharpe",
+        "net_high_low_sharpe",
+    }
+    if summary.empty or not required.issubset(summary.columns):
+        return _empty_card("Implementation Strategies", "No implementation-strategy diagnostics found.")
+    use = summary[summary["model"].astype(str).eq("lightgbm") & summary["quantiles"].eq(10)].copy()
+    if use.empty:
+        use = summary[summary["quantiles"].eq(pd.to_numeric(summary["quantiles"], errors="coerce").max())].copy()
+    order = {"controls_only": 0, "wrds_patent": 1, "semantic_patent": 2, "full": 3}
+    use["order"] = use["feature_group"].map(order).fillna(99).astype(int)
+    for col in [
+        "top_net_excess_annualized",
+        "top_net_minus_benchmark_annualized",
+        "net_high_low_annualized",
+        "top_net_minus_benchmark_tstat_hac",
+        "net_high_low_tstat_hac",
+        "top_net_minus_benchmark_sharpe",
+        "net_high_low_sharpe",
+    ]:
+        if col in use.columns:
+            use[col] = pd.to_numeric(use[col], errors="coerce")
+    use = use.dropna(subset=["top_net_minus_benchmark_annualized", "net_high_low_annualized"]).sort_values("order")
+    if use.empty:
+        return _empty_card("Implementation Strategies", "Implementation strategy rows were not plottable.")
+    labels = use["feature_group"].map(lambda x: FEATURE_GROUP_LABELS.get(str(x), str(x).replace("_", " ").title()))
+    fig = go.Figure()
+    custom_top = np.column_stack(
+        [
+            use["top_net_minus_benchmark_tstat_hac"].fillna(np.nan),
+            use["top_net_minus_benchmark_sharpe"].fillna(np.nan),
+            pd.to_numeric(use.get("mean_top_turnover", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan),
+        ]
+    )
+    custom_hl = np.column_stack(
+        [
+            use["net_high_low_tstat_hac"].fillna(np.nan),
+            use["net_high_low_sharpe"].fillna(np.nan),
+            pd.to_numeric(use.get("mean_long_short_turnover", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan),
+        ]
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Top decile net",
+            x=use["top_net_excess_annualized"],
+            y=labels,
+            orientation="h",
+            marker_color="#7f8c8d",
+            hovertemplate="%{y}<br>Top-decile net excess: %{x:.2%}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Top minus universe",
+            x=use["top_net_minus_benchmark_annualized"],
+            y=labels,
+            orientation="h",
+            marker_color="#2f6f5e",
+            customdata=custom_top,
+            hovertemplate="%{y}<br>Top minus universe: %{x:.2%}<br>t-stat: %{customdata[0]:.2f}<br>Sharpe: %{customdata[1]:.2f}<br>Top turnover: %{customdata[2]:.2f}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Top minus bottom",
+            x=use["net_high_low_annualized"],
+            y=labels,
+            orientation="h",
+            marker_color="#4f7cac",
+            customdata=custom_hl,
+            hovertemplate="%{y}<br>Top-minus-bottom: %{x:.2%}<br>t-stat: %{customdata[0]:.2f}<br>Sharpe: %{customdata[1]:.2f}<br>Long-short turnover: %{customdata[2]:.2f}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        title="Frozen Prediction Strategies After Trading Costs",
+        xaxis_title="Annualized return",
+        yaxis_title="",
+        barmode="group",
+        height=470,
+        margin=dict(l=225, r=30, t=55, b=55),
+        yaxis=dict(tickfont=dict(size=10), automargin=True),
+    )
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Implementation Strategies</h2>{_fig_html(fig, include_js, "ptpg-implementation-strategies")}</section>'
+
+
 def _strategy_stability_card(paths, include_js: bool) -> str:
     stability = _read_table(paths, "strategy_stability_summary")
     required = {"strategy_label", "full_net_annualized", "worst_split_net_annualized", "last_split_net_annualized", "stable_positive"}
@@ -1176,6 +1270,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _walk_forward_card(paths, include_js=False),
         _holding_period_card(paths, include_js=False),
         _risk_diagnostics_card(paths, include_js=False),
+        _implementation_strategy_card(paths, include_js=False),
         _strategy_stability_card(paths, include_js=False),
         _cost_drag_card(paths, include_js=False),
         _capacity_adv_card(paths, include_js=False),
@@ -1229,7 +1324,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
 <body>
   <header>
     <h1>Patent-to-Price Gap Dashboard</h1>
-    <p class="muted">Interactive public-safe diagnostics from derived research outputs. Raw WRDS extracts, patent bulk files, credentials, and model checkpoints are not embedded here.</p>
+    <p class="muted">Interactive diagnostics from the patent-to-price gap research pipeline: signals, implementation portfolios, robustness, capacity, and model evidence.</p>
   </header>
   <main>
     {cards_html}

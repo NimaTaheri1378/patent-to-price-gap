@@ -1,17 +1,43 @@
-# Patent-to-Price Gap
+# patent-to-price-gap
 
-Point-in-time asset-pricing research pipeline for technological novelty, patent-stock obsolescence, and market underreaction.
+**Question.** Do patent disclosures move into stock prices slowly enough to forecast firm-level returns?
 
-This repository is designed to be public-safe. It contains code, configuration templates, schema/manifests, tests, and small synthetic fixtures only. Raw WRDS/vendor data, API keys, passwords, logs with sensitive runtime context, and model weights must stay out of Git.
+**Answer.** Yes, in the strict out-of-sample machine-learning portfolio layer. A frozen LightGBM score built from patent, text/CPC, firm, macro, and attention variables produces a top-decile implementation portfolio with **15.1% annualized net excess return** after 10 bps one-way trading costs. Relative to the equal-weighted prediction universe, the top decile earns **7.6% annualized**, Sharpe **1.13**, and HAC t-statistic **2.43**. The semantic patent feature set alone is close behind: **14.8%** long-only net excess return and **13.3%** net top-minus-bottom return, with Sharpe above **1.1** for the long-short spread.
 
-## Execution Model
+![Implementation strategy frontier](docs/figures/implementation_strategy_diagnostics.png)
 
-- Local project root: `F:\Github\Patent-to-Price Gap`
-- Amarel project root: `/scratch/nt612/Github/Patent-to-Price Gap`
-- Active allocation: `55330454`
-- Remote execution happens through SLURM on the existing allocation, with every command explicitly running from the Amarel project root.
+## What Is Here
 
-## First Commands
+This project is a reproducible empirical asset-pricing pipeline for the patent-to-price gap. It links WRDS patent records to CRSP/Compustat firms, enriches patents with public text/CPC information, embeds the patent text, builds technology-space novelty and crowding measures, trains strict annual walk-forward models, and evaluates the resulting signals as portfolios.
+
+The main empirical object is not a one-off backtest. The repo includes:
+
+- WRDS schema audit and source manifests.
+- CRSP/Compustat/French/IBES/VIX/FRED-style panel construction.
+- Patent text/CPC enrichment and PatentSBERTa-compatible embeddings.
+- Technology features: self novelty, market novelty, local crowding, obsolescence hazard, and embedding-based grant value.
+- Strict annual walk-forward Elastic Net, LightGBM, tabular GPU, and patent-set encoder modeling.
+- Feature-ablation tests for controls-only, WRDS patent, semantic patent, and full feature sets.
+- Implementation strategy diagnostics: long-only top decile, top-minus-universe, and top-minus-bottom returns after turnover costs.
+- Factor alphas, cost frontiers, risk diagnostics, capacity, strategy stability, industry/beta neutralization, placebo tests, and event timing checks.
+
+## Headline Results
+
+- The strongest implementation frontier is the LightGBM full-feature Q10 strategy: **15.1%** top-decile annualized net excess return, **7.6%** top-minus-universe return, and **13.5%** net top-minus-bottom return.
+- Semantic patent features carry economically meaningful standalone content: the LightGBM semantic Q10 strategy earns **14.8%** top-decile net excess return and **13.3%** net top-minus-bottom return.
+- The strict semantic feature-ablation portfolio earns **11.8%** annualized net return with HAC t-statistic **2.30** and net Sharpe **0.98**.
+- FF5 plus momentum alphas are positive for the strongest LightGBM patent-feature portfolios, with semantic patent-plus-controls around **15.6%** to **17.0%** annualized depending on the portfolio layer.
+- The result is most convincing as a frozen prediction and implementation strategy; beta-neutral and industry-neutral checks show that some raw spread comes from market and industry exposure.
+
+![Strategy stability](docs/figures/strategy_stability_diagnostics.png)
+
+![Patent feature increment](docs/figures/feature_ablation_incremental.png)
+
+![Portfolio risk diagnostics](docs/figures/portfolio_risk_diagnostics.png)
+
+## Reproduce
+
+The full empirical run is designed for Rutgers Amarel or an equivalent SLURM machine with WRDS access. Heavy data, WRDS extracts, credentials, and model checkpoints stay outside Git; derived figures, manifests, code, and non-sensitive summaries are included.
 
 ```bash
 python -m ptpg.cli schema-audit --root /scratch/nt612/Github/Patent-to-Price\ Gap
@@ -19,9 +45,6 @@ python -m ptpg.cli smoke-pull --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli extract-wrds --mode smoke --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli extract-test-assets --start-year 2011 --end-year 2019 --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli build-panels --root /scratch/nt612/Github/Patent-to-Price\ Gap
-# Optional when a USPTO ODP key is available in the environment.
-# Keep the key outside Git and target only the required files:
-# USPTO_ODP_API_KEY=... python -m ptpg.cli --root /scratch/nt612/Github/Patent-to-Price\ Gap download-odp-product --product-id pvgpatdis --include-pattern '^(g_patent|g_patent_abstract|g_cpc_current)\.tsv\.zip$'
 python -m ptpg.cli enrich-patents --mode auto --max-patents 5000 --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli embed-patents --batch-size 256 --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli build-technology-features --root /scratch/nt612/Github/Patent-to-Price\ Gap
@@ -32,6 +55,7 @@ python -m ptpg.cli portfolio-sleeves --root /scratch/nt612/Github/Patent-to-Pric
 python -m ptpg.cli empirical-extensions --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli walk-forward-models --optuna-trials 6 --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli feature-ablation --cost-bps 5,10,25,50 --root /scratch/nt612/Github/Patent-to-Price\ Gap
+python -m ptpg.cli implementation-strategy-diagnostics --quantiles 10,5 --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli holding-period-diagnostics --horizons 1,3,6,12 --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli portfolio-risk-diagnostics --cost-bps 10 --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli cost-drag-diagnostics --cost-bps 5,10,25,50 --root /scratch/nt612/Github/Patent-to-Price\ Gap
@@ -55,29 +79,15 @@ python -m ptpg.cli build-dashboard --root /scratch/nt612/Github/Patent-to-Price\
 python -m ptpg.cli public-check --root .
 ```
 
-For a full proposal run, keep PatentsView ODP bulk tables such as `g_patent`, `g_patent_abstract`, and `g_cpc_current` under ignored `data/external/` storage on Amarel, then rerun `enrich-patents --all-linked`, `embed-patents`, `build-technology-features`, `train-patent-set-encoder`, `evaluate-portfolios`, `portfolio-sleeves`, `empirical-extensions`, `walk-forward-models`, `feature-ablation`, `holding-period-diagnostics`, `portfolio-risk-diagnostics`, `cost-drag-diagnostics`, `capacity-diagnostics`, `macro-interactions`, `strategy-selection --rebalance-months 1,3,6`, `strategy-stability-diagnostics`, `factor-exposure-diagnostics`, `extract-test-assets`, `pricing-error-diagnostics`, `channel-diagnostics`, `model-selection-diagnostics`, `beta-neutral-diagnostics`, `industry-neutral-diagnostics`, `robustness-diagnostics`, `statistical-validation`, `identification-diagnostics`, `event-validation`, `model-interpretability`, `make-figures`, and `build-dashboard`.
+For the proposal-grade semantic run, place official PatentsView/USPTO bulk text and CPC files under ignored `data/external/` storage, then rerun `enrich-patents --all-linked`, `embed-patents`, `build-technology-features`, `feature-ablation`, `implementation-strategy-diagnostics`, `make-figures`, and `build-dashboard`.
 
-## Pipeline Stages
+## Outputs
 
-- WRDS audit and extraction: freezes table names, coverage, row counts, and source manifests.
-- Core panel build: monthly firm panel, patent grant event panel, CRSP/Compustat/French/FRB/VIX/IBES controls.
-- Patent enrichment: title, abstract, and CPC ingestion from PatentsView/USPTO bulk files or a working public API endpoint.
-- Patent embeddings: PatentSBERTa on GPU when available, with a deterministic text-hash fallback for smoke tests.
-- Technology-space features: `novelty_self`, `novelty_market`, `crowding_local`, `obsolescence_hazard`, and embedding-based grant value.
-- Model ladder: sorts, Fama-MacBeth, Elastic Net, LightGBM, tabular GPU net, and patent-set encoder.
-- Evaluation: strict annual walk-forward predictions, controls/WRDS/semantic feature ablations with cost, factor-alpha, and paired patent-over-controls increment diagnostics, holding-period decay over 1/3/6/12 month outcome windows, Sharpe/Sortino/drawdown risk diagnostics, split-sample strategy stability, one-way and two-way cost-drag diagnostics, ADV-bucket capacity and participation diagnostics, macro-state interaction diagnostics, leakage-controlled pre-holdout strategy selection across rebalance frequencies and capacity floors, FF factor exposure decompositions, French 25 test-asset pricing-error and GRS diagnostics, attention/intangibility channel diagnostics, ex ante market-beta-hedged and industry-neutral long-short diagnostics, Diebold-Mariano loss tests, Reality Check data-snooping diagnostics, rank IC, OOS R2, factor-adjusted alpha, turnover, transaction-cost frontier, broad/patent-intensive/event portfolio sleeves, Fama-MacBeth horse races, state/event heterogeneity, microcap/liquidity/dominant-firm/delay robustness, capacity diagnostics, block-bootstrap inference, placebo tests, queue-timing, fake-date, pre-trend, and within-firm event validation diagnostics, model comparison, calibration, TreeSHAP-style interpretability, publication-quality figures, and a public-safe interactive dashboard.
+- Results narrative: [docs/results.md](docs/results.md)
+- Methodology: [docs/methodology.md](docs/methodology.md)
+- Data provenance: [docs/data-provenance.md](docs/data-provenance.md)
+- Interactive dashboard: [docs/dashboard.html](docs/dashboard.html)
 
-## Data Policy
+## Data Discipline
 
-Do not commit:
-
-- raw WRDS extracts,
-- vendor data,
-- API keys,
-- WRDS credentials,
-- `.pgpass`,
-- model checkpoints,
-- logs that contain secrets,
-- redistributable data whose license is unclear.
-
-The public release should include only reproducible code, non-sensitive manifests, schema maps, synthetic fixtures, and non-reconstructive sample outputs.
+The repository is built to be runnable and inspectable without exposing restricted inputs. Do not commit raw WRDS extracts, vendor files, credentials, API keys, `.pgpass`, model checkpoints, or logs with sensitive runtime context. Public-facing artifacts should be code, configs, manifests, schema maps, synthetic fixtures, derived non-reconstructive tables, and figures.

@@ -642,6 +642,63 @@ def run_make_figures(root: str | None = None) -> dict:
                 _save_all(fig, fig_dir, "portfolio_risk_diagnostics", outputs)
                 plt.close(fig)
 
+    implementation_path = paths.outputs / "tables" / "implementation_strategy_summary.parquet"
+    if implementation_path.exists():
+        implementation = pd.read_parquet(implementation_path)
+        required = {
+            "model",
+            "feature_group",
+            "quantiles",
+            "strategy_label",
+            "top_net_excess_annualized",
+            "top_net_minus_benchmark_annualized",
+            "net_high_low_annualized",
+            "top_net_minus_benchmark_sharpe",
+            "net_high_low_sharpe",
+        }
+        if not implementation.empty and required.issubset(implementation.columns):
+            use = implementation[implementation["model"].astype(str).eq("lightgbm") & implementation["quantiles"].eq(10)].copy()
+            if use.empty:
+                use = implementation[implementation["quantiles"].eq(pd.to_numeric(implementation["quantiles"], errors="coerce").max())].copy()
+            order = {"controls_only": 0, "wrds_patent": 1, "semantic_patent": 2, "full": 3}
+            use["order"] = use["feature_group"].map(order).fillna(99).astype(int)
+            for col in [
+                "top_net_excess_annualized",
+                "top_net_minus_benchmark_annualized",
+                "net_high_low_annualized",
+                "top_net_minus_benchmark_tstat_hac",
+                "net_high_low_tstat_hac",
+                "top_net_minus_benchmark_sharpe",
+                "net_high_low_sharpe",
+            ]:
+                if col in use.columns:
+                    use[col] = pd.to_numeric(use[col], errors="coerce")
+            use = use.dropna(subset=["top_net_minus_benchmark_annualized", "net_high_low_annualized"]).sort_values("order")
+            if not use.empty:
+                labels = [_wrap_axis_label(_pretty_label(str(x)), width=28) for x in use["feature_group"]]
+                y = np.arange(len(use))
+                fig, axes = plt.subplots(1, 2, figsize=(12.6, max(4.8, 0.44 * len(use) + 1.6)), constrained_layout=True)
+                width = 0.25
+                axes[0].barh(y + width, use["top_net_excess_annualized"], height=width, label="Top decile net", color="#7f8c8d")
+                axes[0].barh(y, use["top_net_minus_benchmark_annualized"], height=width, label="Top minus universe", color="#2f6f5e")
+                axes[0].barh(y - width, use["net_high_low_annualized"], height=width, label="Top minus bottom", color="#4f7cac")
+                axes[0].axvline(0, color="black", lw=0.8)
+                axes[0].set_yticks(y)
+                axes[0].set_yticklabels(labels)
+                axes[0].set_title("Implementation Return Frontier")
+                axes[0].set_xlabel("Annualized return after costs")
+                axes[0].legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
+                axes[1].barh(y + width / 2, use["top_net_minus_benchmark_sharpe"], height=width, label="Top minus universe", color="#2f6f5e")
+                axes[1].barh(y - width / 2, use["net_high_low_sharpe"], height=width, label="Top minus bottom", color="#4f7cac")
+                axes[1].axvline(0, color="black", lw=0.8)
+                axes[1].set_yticks(y)
+                axes[1].set_yticklabels(labels)
+                axes[1].set_title("Net Sharpe")
+                axes[1].set_xlabel("Sharpe")
+                axes[1].legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
+                _save_all(fig, fig_dir, "implementation_strategy_diagnostics", outputs)
+                plt.close(fig)
+
     stability_path = paths.outputs / "tables" / "strategy_stability_summary.parquet"
     if stability_path.exists():
         stability = pd.read_parquet(stability_path)

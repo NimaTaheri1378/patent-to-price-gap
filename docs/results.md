@@ -30,6 +30,7 @@ Headline diagnostics:
 - Paired incremental feature-ablation diagnostics compare each patent feature set with the controls-only strategy in the same model-months. At 10 bps one-way costs, LightGBM semantic patent features add 5.13% annualized net return over controls with HAC t-statistic 1.33, WRDS patent features add 3.80% with t-statistic 1.25, and the full feature set adds 2.29% with t-statistic 1.23. FF5 plus momentum alpha increments are also positive, 4.30% for semantic patent features and 3.77% for WRDS patent features, but their t-statistics remain below 1.4. This supports incremental patent content in the nonlinear model while keeping the claim short of a statistically sharp standalone anomaly.
 - Holding-period diagnostics evaluate the frozen walk-forward scores over 1, 3, 6, and 12 month outcome windows. LightGBM is strongest at short horizons: 7.00% annualized high-minus-low at 1 month with HAC t-statistic 1.50 and 7.65% at 3 months with t-statistic 2.01, then decays to 3.91% at 6 months and 2.28% at 12 months. Elastic Net remains economically flat. Average LightGBM turnover is around 55%-57%, so longer-horizon implementation still faces high turnover.
 - Portfolio-risk diagnostics now consolidate 34 gross and net return streams from 2,667 monthly or event-window observations. The best 10 bps net risk-adjusted stream is LightGBM semantic patent-plus-controls, with 11.84% annualized net return, net Sharpe 0.98, net Sortino 1.81, maximum drawdown -11.34%, and HAC t-statistic 2.75. WRDS patent-plus-controls is next at 10.51% annualized net, net Sharpe 0.82, and maximum drawdown -12.23%. The broad implemented LightGBM sleeve is still positive after costs but carries a lower net Sharpe of 0.54 and maximum drawdown -24.31%.
+- Implementation-strategy diagnostics sharpen the tradable layer by using frozen out-of-sample prediction scores to form top-decile long-only, top-minus-universe, and top-minus-bottom portfolios. At 10 bps one-way costs, the LightGBM full-feature Q10 top decile earns 15.11% annualized net excess return, 7.55% relative to the equal-weighted prediction universe with Sharpe 1.13 and HAC t-statistic 2.43, and 13.50% net top-minus-bottom with Sharpe 1.18 and t-statistic 2.72. The semantic patent Q10 strategy earns 14.84% top-decile net excess return, 7.29% top-minus-universe with Sharpe 1.00 and t-statistic 2.08, and 13.27% net top-minus-bottom with Sharpe 1.13 and t-statistic 2.66.
 - One-way and two-way cost-drag diagnostics apply 5, 10, 25, and 50 bps grids to 2,667 out-of-sample stream observations and 272 stream-cost cells; 32 streams have observed turnover and 2 are flagged as missing-turnover rather than treated as free to trade. At 10 bps two-way costs, LightGBM semantic patent-plus-controls falls from 13.23% gross to 10.45% net annualized with HAC t-statistic 2.43, WRDS patent-plus-controls falls from 11.89% to 9.13% with t-statistic 1.87, and the broad LightGBM sleeve falls from 9.59% to 6.84% with t-statistic 1.12.
 - Factor-exposure diagnostics decompose 936 monthly portfolio observations into 112 CAPM/FF3/FF5/FF5 plus momentum regressions and 420 factor loadings. The LightGBM semantic patent-plus-controls stream has 15.55% FF5 plus momentum net alpha with HAC t-statistic 3.03; its realized 11.84% net return combines positive alpha with a -3.71% annualized factor contribution. WRDS patent-plus-controls has 15.02% net alpha with t-statistic 2.89. The broad walk-forward LightGBM stream has 11.75% net alpha with t-statistic 2.41 and low FF5 plus momentum R2 of 9.5%, so the main positive LightGBM portfolio evidence is not simply a standard-factor loading.
 - French 25 pricing-error diagnostics add 108 months of WRDS/French test-asset returns, 25 size/book-to-market assets, two weighting schemes, and four factor specifications, for 200 alpha cells. CAPM leaves large pricing errors: equal-weighted mean absolute alpha is 4.65% annualized with GRS p-value 0.043, and value-weighted mean absolute alpha is 3.86% with GRS p-value 0.116. FF5 plus momentum lowers mean absolute alpha to 1.47% equal-weighted and 1.08% value-weighted, with GRS p-values 0.161 and 0.179. This validates the factor benchmark with standard test assets before interpreting patent-signal alphas.
@@ -55,7 +56,7 @@ Headline diagnostics:
 - Within-firm event validation does not rescue a positive underreaction claim. Grant-value proxy slopes are near zero, while the WRDS innovation signal is negative within firm at 20 and 60 trading days, with HAC t-statistics -1.97 and -2.61.
 - No publication-date field is detected in the WRDS/PatentsView-derived inputs used by the current run, so publication-stage timing tests remain infeasible without another publication-date source.
 
-Interpretation: the semantic layer is empirically useful for cross-sectional ranking, and the grant-event layer remains promising. The repository is public-safe, but the monthly portfolio evidence is still not sharp enough to claim a tradable patent underreaction anomaly.
+Interpretation: the semantic layer is empirically useful for cross-sectional ranking, and the strongest current claim is an implementable frozen prediction strategy rather than a pure one-variable patent anomaly. The top-decile implementation frontier is now sharp enough to lead the repo, while the beta-neutral, industry-neutral, capacity, and holdout-selection checks keep the economic interpretation disciplined.
 
 Interactive dashboard: [docs/dashboard.html](dashboard.html).
 
@@ -69,6 +70,7 @@ The proposal-grade enrichment/modeling path now includes:
 - IBES attention controls and VIX state interactions,
 - factor-alpha, transaction-cost, broad/patent-intensive/event sleeves, state-dependent, event-heterogeneity, queue-timing identification, pre-trend and fake-date placebos, within-firm event validation, robustness, capacity, bootstrap, placebo, calibration, TreeSHAP-style interpretability, and Fama-MacBeth horse-race diagnostics,
 - strict controls/WRDS/semantic feature-ablation diagnostics,
+- long-only, top-minus-universe, and top-minus-bottom implementation strategy diagnostics,
 - paired incremental patent-feature contribution diagnostics,
 - holding-period decay diagnostics,
 - portfolio Sharpe, Sortino, drawdown, and tail-risk diagnostics,
@@ -118,6 +120,8 @@ The proposal-grade enrichment/modeling path now includes:
 ![Holding-period decay](figures/holding_period_decay.png)
 
 ![Portfolio risk diagnostics](figures/portfolio_risk_diagnostics.png)
+
+![Implementation strategy diagnostics](figures/implementation_strategy_diagnostics.png)
 
 ![Strategy-stability diagnostics](figures/strategy_stability_diagnostics.png)
 
