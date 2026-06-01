@@ -259,6 +259,51 @@ def _risk_diagnostics_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Portfolio Risk</h2>{_fig_html(fig, include_js, "ptpg-portfolio-risk")}</section>'
 
 
+def _cost_drag_card(paths, include_js: bool) -> str:
+    summary = _read_table(paths, "cost_drag_summary")
+    required = {"strategy_label", "cost_model", "cost_bps", "net_return_annualized", "gross_return_annualized"}
+    if summary.empty or not required.issubset(summary.columns):
+        return _empty_card("Cost Drag", "No one-way and two-way cost-drag diagnostics found.")
+    use = summary[summary["cost_bps"].eq(10)].copy()
+    if use.empty:
+        use = summary[summary["cost_bps"].eq(pd.to_numeric(summary["cost_bps"], errors="coerce").min())].copy()
+    if "turnover_observed_share" in use.columns:
+        use = use[pd.to_numeric(use["turnover_observed_share"], errors="coerce").fillna(0.0).gt(0)].copy()
+    if use.empty:
+        return _empty_card("Cost Drag", "No cost-drag rows have observed turnover.")
+    use["gross_return_annualized"] = pd.to_numeric(use["gross_return_annualized"], errors="coerce")
+    use["net_return_annualized"] = pd.to_numeric(use["net_return_annualized"], errors="coerce")
+    top_strategies = (
+        use[use["cost_model"].astype(str).eq("two_way")]
+        .dropna(subset=["net_return_annualized"])
+        .sort_values("net_return_annualized")
+        .tail(8)["strategy"]
+        .astype(str)
+        .tolist()
+    )
+    if not top_strategies:
+        return _empty_card("Cost Drag", "Cost-drag rows had no plottable two-way net returns.")
+    use = use[use["strategy"].astype(str).isin(top_strategies)].copy()
+    labels = use.drop_duplicates("strategy").set_index("strategy")["strategy_label"].to_dict()
+    ordered = (
+        use[use["cost_model"].astype(str).eq("two_way")]
+        .set_index("strategy")
+        .reindex(top_strategies)
+        .sort_values("net_return_annualized")
+        .index.tolist()
+    )
+    fig = go.Figure()
+    gross = use.drop_duplicates("strategy").set_index("strategy").reindex(ordered)
+    fig.add_trace(go.Bar(name="Gross", x=gross["gross_return_annualized"], y=[labels.get(s, s) for s in ordered], orientation="h", marker_color="#7f8c8d"))
+    for model, color in [("one_way", "#2f6f5e"), ("two_way", "#b35c44")]:
+        group = use[use["cost_model"].astype(str).eq(model)].set_index("strategy").reindex(ordered)
+        fig.add_trace(go.Bar(name=model.replace("_", " ").title(), x=group["net_return_annualized"], y=[labels.get(s, s) for s in ordered], orientation="h", marker_color=color))
+    cost = int(pd.to_numeric(use["cost_bps"], errors="coerce").dropna().iloc[0])
+    fig.update_layout(title=f"One-Way versus Two-Way Cost Drag ({cost} bps)", xaxis_title="Annualized return", yaxis_title="", barmode="group", height=500, margin=dict(l=230, r=30, t=55, b=45))
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Cost Drag</h2>{_fig_html(fig, include_js, "ptpg-cost-drag")}</section>'
+
+
 def _factor_exposure_card(paths, include_js: bool) -> str:
     summary = _read_table(paths, "factor_exposure_summary")
     loadings = _read_table(paths, "factor_loadings")
@@ -844,6 +889,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _walk_forward_card(paths, include_js=False),
         _holding_period_card(paths, include_js=False),
         _risk_diagnostics_card(paths, include_js=False),
+        _cost_drag_card(paths, include_js=False),
         _factor_exposure_card(paths, include_js=False),
         _pricing_error_card(paths, include_js=False),
         _channel_diagnostics_card(paths, include_js=False),

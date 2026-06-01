@@ -32,6 +32,7 @@ from .model_selection import run_model_selection_diagnostics
 from .beta_neutral import run_beta_neutral_diagnostics
 from .pricing_errors import run_pricing_error_diagnostics
 from .channel_diagnostics import run_channel_diagnostics
+from .cost_drag import run_cost_drag_diagnostics
 from .odp_download import run_download_odp_product
 from .viz.figures import run_make_figures
 
@@ -145,6 +146,8 @@ def main() -> None:
     holding.add_argument("--min-month-obs", type=int, default=30)
     risk = sub.add_parser("portfolio-risk-diagnostics", parents=[root_parent], help="Summarize portfolio Sharpe, Sortino, drawdown, and tail risk")
     risk.add_argument("--cost-bps", type=int, default=10)
+    cost_drag = sub.add_parser("cost-drag-diagnostics", parents=[root_parent], help="Run one-way and two-way transaction-cost drag diagnostics")
+    cost_drag.add_argument("--cost-bps", default="5,10,25,50")
     exposure = sub.add_parser("factor-exposure-diagnostics", parents=[root_parent], help="Decompose portfolio returns into factor loadings and alphas")
     exposure.add_argument("--min-months", type=int, default=24)
     sub.add_parser("robustness-diagnostics", parents=[root_parent], help="Run microcap, liquidity, delay, industry-neutral, and capacity diagnostics")
@@ -267,6 +270,9 @@ def main() -> None:
         _print(run_holding_period_diagnostics(root, horizons=horizons, quantiles=args.quantiles, min_month_obs=args.min_month_obs))
     elif args.cmd == "portfolio-risk-diagnostics":
         _print(run_portfolio_risk_diagnostics(root, cost_bps=args.cost_bps))
+    elif args.cmd == "cost-drag-diagnostics":
+        costs = [int(x.strip()) for x in args.cost_bps.split(",") if x.strip()]
+        _print(run_cost_drag_diagnostics(root, cost_bps=costs))
     elif args.cmd == "factor-exposure-diagnostics":
         _print(run_factor_exposure_diagnostics(root, min_months=args.min_months))
     elif args.cmd == "robustness-diagnostics":

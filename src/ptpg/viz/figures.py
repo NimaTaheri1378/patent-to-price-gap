@@ -72,6 +72,8 @@ def _pretty_label(value: str) -> str:
         "wrds_patent": "WRDS patent + controls",
         "semantic_patent": "Semantic patent + controls",
         "full": "Full feature set",
+        "one_way": "One-way",
+        "two_way": "Two-way",
     }
     return labels.get(value, value.replace("_", " "))
 
@@ -569,6 +571,52 @@ def run_make_figures(root: str | None = None) -> dict:
                 axes[1].set_title("Net Drawdown", pad=12)
                 axes[1].set_xlabel("Maximum drawdown")
                 _save_all(fig, fig_dir, "portfolio_risk_diagnostics", outputs)
+                plt.close(fig)
+
+    cost_drag_path = paths.outputs / "tables" / "cost_drag_summary.parquet"
+    if cost_drag_path.exists():
+        cost_drag = pd.read_parquet(cost_drag_path)
+        req = {"strategy", "strategy_label", "cost_model", "cost_bps", "gross_return_annualized", "net_return_annualized", "cost_drag_annualized"}
+        if not cost_drag.empty and req.issubset(cost_drag.columns):
+            use = cost_drag[cost_drag["cost_bps"].eq(10)].copy()
+            if use.empty:
+                use = cost_drag[cost_drag["cost_bps"].eq(pd.to_numeric(cost_drag["cost_bps"], errors="coerce").min())].copy()
+            if "turnover_observed_share" in use.columns:
+                use = use[pd.to_numeric(use["turnover_observed_share"], errors="coerce").fillna(0.0).gt(0)].copy()
+            for col in ["gross_return_annualized", "net_return_annualized", "cost_drag_annualized"]:
+                use[col] = pd.to_numeric(use[col], errors="coerce")
+            two_way = use[use["cost_model"].astype(str).eq("two_way")].dropna(subset=["net_return_annualized"]).copy()
+            if not two_way.empty:
+                top = two_way.sort_values("net_return_annualized").tail(8)
+                strategies = top["strategy"].astype(str).tolist()
+                labels = top.set_index("strategy")["strategy_label"].to_dict()
+                fig, axes = plt.subplots(1, 2, figsize=(13.0, 5.6), constrained_layout=True)
+                ordered_labels = [_wrap_axis_label(labels.get(s, s), width=30) for s in strategies]
+                y = np.arange(len(strategies))
+                gross = use.drop_duplicates("strategy").set_index("strategy").reindex(strategies)["gross_return_annualized"]
+                one = use[use["cost_model"].astype(str).eq("one_way")].set_index("strategy").reindex(strategies)["net_return_annualized"]
+                two = use[use["cost_model"].astype(str).eq("two_way")].set_index("strategy").reindex(strategies)["net_return_annualized"]
+                width = 0.24
+                axes[0].barh(y + width, gross, height=width, label="Gross", color="#7f8c8d")
+                axes[0].barh(y, one, height=width, label="One-way net", color="#2f6f5e")
+                axes[0].barh(y - width, two, height=width, label="Two-way net", color="#b35c44")
+                axes[0].axvline(0, color="black", lw=0.8)
+                axes[0].set_yticks(y)
+                axes[0].set_yticklabels(ordered_labels)
+                axes[0].set_title("One-Way and Two-Way Cost Drag")
+                axes[0].set_xlabel("Annualized return at 10 bps")
+                axes[0].legend(frameon=False, fontsize=8, loc="best")
+                frontier = cost_drag[cost_drag["strategy"].astype(str).eq(strategies[-1])].copy()
+                for model, color in [("one_way", "#2f6f5e"), ("two_way", "#b35c44")]:
+                    group = frontier[frontier["cost_model"].astype(str).eq(model)].sort_values("cost_bps")
+                    if not group.empty:
+                        axes[1].plot(group["cost_bps"], group["net_return_annualized"], marker="o", lw=2, label=_pretty_label(model), color=color)
+                axes[1].axhline(0, color="black", lw=0.8)
+                axes[1].set_title(_wrap_axis_label(f"Cost Frontier: {labels.get(strategies[-1], strategies[-1])}", width=38))
+                axes[1].set_xlabel("Transaction cost, bps")
+                axes[1].set_ylabel("Annualized net return")
+                axes[1].legend(frameon=False, loc="best")
+                _save_all(fig, fig_dir, "cost_drag_diagnostics", outputs)
                 plt.close(fig)
 
     exposure_summary_path = paths.outputs / "tables" / "factor_exposure_summary.parquet"
