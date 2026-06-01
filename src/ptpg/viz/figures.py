@@ -899,6 +899,46 @@ def run_make_figures(root: str | None = None) -> dict:
                 _save_all(fig, fig_dir, "beta_neutral_diagnostics", outputs)
                 plt.close(fig)
 
+    industry_neutral_path = paths.outputs / "tables" / "industry_neutral_summary.parquet"
+    if industry_neutral_path.exists():
+        industry = pd.read_parquet(industry_neutral_path)
+        required = {"strategy_label", "spec", "net_annualized", "net_tstat_hac"}
+        if not industry.empty and required.issubset(industry.columns):
+            use = industry[industry["spec"].isin(["raw", "industry_score_neutral", "within_industry"])].copy()
+            use["net_annualized"] = pd.to_numeric(use["net_annualized"], errors="coerce")
+            raw_order = (
+                use[use["spec"].eq("raw")]
+                .dropna(subset=["net_annualized"])
+                .sort_values("net_annualized")
+                .tail(8)["strategy_label"]
+                .tolist()
+            )
+            use = use[use["strategy_label"].isin(raw_order)].copy()
+            if not use.empty:
+                spec_order = {"raw": 0, "industry_score_neutral": 1, "within_industry": 2}
+                label_order = {label: idx for idx, label in enumerate(raw_order)}
+                use["spec_order"] = use["spec"].map(spec_order).fillna(99).astype(int)
+                use["label_order"] = use["strategy_label"].map(label_order).fillna(99).astype(int)
+                use["plot_label"] = use["strategy_label"].map(lambda value: _wrap_axis_label(value, width=34))
+                pivot = use.pivot_table(index="plot_label", columns="spec", values="net_annualized", aggfunc="mean")
+                pivot = pivot.reindex([_wrap_axis_label(label, width=34) for label in raw_order])
+                fig, ax = plt.subplots(figsize=(10.4, max(4.8, 0.46 * len(pivot) + 1.6)), constrained_layout=True)
+                y = np.arange(len(pivot))
+                width = 0.25
+                for offset, spec in enumerate(["raw", "industry_score_neutral", "within_industry"]):
+                    if spec not in pivot.columns:
+                        continue
+                    values = pd.to_numeric(pivot[spec], errors="coerce")
+                    ax.barh(y + (offset - 1) * width, values, height=width, label={"raw": "Raw", "industry_score_neutral": "Industry-score neutral", "within_industry": "Within-industry"}[spec])
+                ax.axvline(0, color="black", lw=0.8)
+                ax.set_yticks(y)
+                ax.set_yticklabels(pivot.index)
+                ax.set_title("Industry-Neutral Prediction Portfolios")
+                ax.set_xlabel("Annualized net high-minus-low return")
+                ax.legend(frameon=False, fontsize=8, loc="best")
+                _save_all(fig, fig_dir, "industry_neutral_diagnostics", outputs)
+                plt.close(fig)
+
     strategy_selection_path = paths.outputs / "tables" / "strategy_selection_summary.parquet"
     strategy_returns_path = paths.outputs / "tables" / "strategy_selection_returns.parquet"
     if strategy_selection_path.exists() and strategy_returns_path.exists():

@@ -588,6 +588,58 @@ def _beta_neutral_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Beta-Neutral Portfolios</h2>{_fig_html(fig, include_js, "ptpg-beta-neutral")}</section>'
 
 
+def _industry_neutral_card(paths, include_js: bool) -> str:
+    summary = _read_table(paths, "industry_neutral_summary")
+    required = {"strategy_label", "spec", "net_annualized", "net_tstat_hac"}
+    if summary.empty or not required.issubset(summary.columns):
+        return _empty_card("Industry Neutrality", "No industry-neutral prediction portfolio diagnostics found.")
+    use = summary[summary["spec"].isin(["raw", "industry_score_neutral", "within_industry"])].copy()
+    use["net_annualized"] = pd.to_numeric(use["net_annualized"], errors="coerce")
+    raw_labels = use[use["spec"].eq("raw")].dropna(subset=["net_annualized"]).sort_values("net_annualized").tail(8)["strategy_label"].tolist()
+    use = use[use["strategy_label"].isin(raw_labels)].copy()
+    if use.empty:
+        return _empty_card("Industry Neutrality", "Industry-neutral diagnostics had no plottable rows.")
+    spec_labels = {
+        "raw": "Raw",
+        "industry_score_neutral": "Score-neutral",
+        "within_industry": "Within-industry",
+    }
+    fig = go.Figure()
+    for spec in ["raw", "industry_score_neutral", "within_industry"]:
+        group = use[use["spec"].eq(spec)].copy()
+        if group.empty:
+            continue
+        group["order"] = group["strategy_label"].map({label: idx for idx, label in enumerate(raw_labels)}).fillna(99)
+        group = group.sort_values("order")
+        custom = np.column_stack(
+            [
+                pd.to_numeric(group.get("net_tstat_hac", pd.Series(np.nan, index=group.index)), errors="coerce").fillna(np.nan),
+                pd.to_numeric(group.get("mean_turnover", pd.Series(np.nan, index=group.index)), errors="coerce").fillna(np.nan),
+            ]
+        )
+        fig.add_trace(
+            go.Bar(
+                name=spec_labels.get(spec, spec),
+                x=group["net_annualized"],
+                y=group["strategy_label"].map(_compact_model_selection_label),
+                orientation="h",
+                customdata=custom,
+                hovertemplate="%{y}<br>%{fullData.name}: %{x:.2%}<br>t-stat: %{customdata[0]:.2f}<br>Turnover: %{customdata[1]:.2f}<extra></extra>",
+            )
+        )
+    fig.update_layout(
+        title="Prediction Portfolios After SIC2 Industry Controls",
+        xaxis_title="Annualized net high-minus-low return",
+        yaxis_title="",
+        barmode="group",
+        height=520,
+        margin=dict(l=230, r=30, t=55, b=55),
+        yaxis=dict(tickfont=dict(size=10), automargin=True),
+    )
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Industry Neutrality</h2>{_fig_html(fig, include_js, "ptpg-industry-neutral")}</section>'
+
+
 def _strategy_selection_card(paths, include_js: bool) -> str:
     summary = _read_table(paths, "strategy_selection_summary")
     required = {"period", "strategy_label", "net_beta_hedged_annualized", "net_beta_hedged_tstat_hac"}
@@ -1076,6 +1128,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _macro_interactions_card(paths, include_js=False),
         _model_selection_card(paths, include_js=False),
         _beta_neutral_card(paths, include_js=False),
+        _industry_neutral_card(paths, include_js=False),
         _strategy_selection_card(paths, include_js=False),
         _feature_ablation_card(paths, include_js=False),
         _feature_ablation_economics_card(paths, include_js=False),

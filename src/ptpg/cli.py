@@ -30,6 +30,7 @@ from .statistical_validation import run_statistical_validation
 from .interpretability import run_model_interpretability
 from .model_selection import run_model_selection_diagnostics
 from .beta_neutral import run_beta_neutral_diagnostics
+from .industry_neutral import run_industry_neutral_diagnostics
 from .pricing_errors import run_pricing_error_diagnostics
 from .channel_diagnostics import run_channel_diagnostics
 from .cost_drag import run_cost_drag_diagnostics
@@ -189,6 +190,11 @@ def main() -> None:
     beta_neutral.add_argument("--beta-min-periods", type=int, default=24)
     beta_neutral.add_argument("--min-month-obs", type=int, default=200)
     beta_neutral.add_argument("--cost-bps", type=float, default=10.0)
+    industry_neutral = sub.add_parser("industry-neutral-diagnostics", parents=[root_parent], help="Run raw, industry-score-neutral, and within-industry prediction portfolio diagnostics")
+    industry_neutral.add_argument("--quantiles", type=int, default=10)
+    industry_neutral.add_argument("--min-month-obs", type=int, default=200)
+    industry_neutral.add_argument("--min-industry-obs", type=int, default=30)
+    industry_neutral.add_argument("--cost-bps", type=float, default=10.0)
     pricing = sub.add_parser("pricing-error-diagnostics", parents=[root_parent], help="Run French test-asset pricing-error diagnostics")
     pricing.add_argument("--min-months", type=int, default=60)
     channel = sub.add_parser("channel-diagnostics", parents=[root_parent], help="Run attention and intangibility channel diagnostics")
@@ -340,6 +346,16 @@ def main() -> None:
                 beta_window=args.beta_window,
                 beta_min_periods=args.beta_min_periods,
                 min_month_obs=args.min_month_obs,
+                cost_bps=args.cost_bps,
+            )
+        )
+    elif args.cmd == "industry-neutral-diagnostics":
+        _print(
+            run_industry_neutral_diagnostics(
+                root,
+                quantiles=args.quantiles,
+                min_month_obs=args.min_month_obs,
+                min_industry_obs=args.min_industry_obs,
                 cost_bps=args.cost_bps,
             )
         )
