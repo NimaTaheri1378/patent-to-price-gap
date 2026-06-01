@@ -18,9 +18,11 @@ flowchart TD
     G --> I["Backtests and factor alpha"]
     H --> I
     I --> J["Portfolio sleeves"]
-    J --> K["Identification diagnostics"]
-    K --> L["Event validation"]
-    L --> M["Figure pack, dashboard, and docs"]
+    I --> K["Strict feature ablations"]
+    J --> L["Identification diagnostics"]
+    K --> L
+    L --> M["Event validation"]
+    M --> N["Figure pack, dashboard, and docs"]
 ```
 
 ## Current Empirical Boundary

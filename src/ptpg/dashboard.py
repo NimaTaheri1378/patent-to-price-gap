@@ -27,6 +27,13 @@ SIGNAL_LABELS = {
     "pendency_days": "Own pendency",
 }
 
+FEATURE_GROUP_LABELS = {
+    "controls_only": "Controls only",
+    "wrds_patent": "WRDS patent + controls",
+    "semantic_patent": "Semantic patent + controls",
+    "full": "Full feature set",
+}
+
 
 def _read_table(paths, name: str) -> pd.DataFrame:
     path = paths.outputs / "tables" / f"{name}.parquet"
@@ -154,6 +161,41 @@ def _walk_forward_card(paths, include_js: bool) -> str:
     fig.update_layout(title="Walk-Forward Cumulative Returns and Calibration", xaxis_title="Month / decile", yaxis_title="Return", height=430, margin=dict(l=60, r=30, t=55, b=45))
     fig.add_hline(y=0, line_width=1, line_color="#222")
     return f'<section class="card"><h2>Walk-Forward Models</h2>{_fig_html(fig, include_js, "ptpg-walk-forward-models")}</section>'
+
+
+def _feature_ablation_card(paths, include_js: bool) -> str:
+    summary = _read_table(paths, "feature_ablation_summary")
+    required = {"model", "feature_group", "mean_monthly_rank_ic", "annualized_high_low"}
+    if summary.empty or not required.issubset(summary.columns):
+        return _empty_card("Feature Ablation", "No strict walk-forward feature-ablation summary found.")
+    order = {"controls_only": 0, "wrds_patent": 1, "semantic_patent": 2, "full": 3}
+    use = summary.copy()
+    use["order"] = use["feature_group"].map(order).fillna(99).astype(int)
+    labels = use.sort_values("order")["feature_group"].drop_duplicates().tolist()
+    labels = [label for label in labels if label in set(use["feature_group"])]
+    fig = go.Figure()
+    for model, group in use.sort_values("order").groupby("model"):
+        g = group.set_index("feature_group").reindex(labels).reset_index()
+        shown_labels = [FEATURE_GROUP_LABELS.get(str(x), str(x).replace("_", " ").title()) for x in g["feature_group"]]
+        custom = np.column_stack(
+            [
+                pd.to_numeric(g["annualized_high_low"], errors="coerce").fillna(np.nan),
+                pd.to_numeric(g.get("monthly_rank_ic_tstat", pd.Series(np.nan, index=g.index)), errors="coerce").fillna(np.nan),
+                pd.to_numeric(g.get("delta_mean_monthly_rank_ic_vs_controls", pd.Series(np.nan, index=g.index)), errors="coerce").fillna(np.nan),
+            ]
+        )
+        fig.add_trace(
+            go.Bar(
+                name=str(model).replace("_", " ").title(),
+                x=shown_labels,
+                y=pd.to_numeric(g["mean_monthly_rank_ic"], errors="coerce"),
+                customdata=custom,
+                hovertemplate="%{x}<br>Rank IC: %{y:.4f}<br>Annualized H-L: %{customdata[0]:.2%}<br>t-stat: %{customdata[1]:.2f}<br>Delta IC vs controls: %{customdata[2]:.4f}<extra></extra>",
+            )
+        )
+    fig.update_layout(title="Strict Walk-Forward Feature Ablation", xaxis_title="", yaxis_title="Mean monthly rank IC", barmode="group", height=430, margin=dict(l=60, r=30, t=55, b=95))
+    fig.add_hline(y=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Feature Ablation</h2>{_fig_html(fig, include_js, "ptpg-feature-ablation")}</section>'
 
 
 def _portfolio_sleeves_card(paths, include_js: bool) -> str:
@@ -449,6 +491,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _bootstrap_placebo_card(paths, include_js=False),
         _robustness_card(paths, include_js=False),
         _walk_forward_card(paths, include_js=False),
+        _feature_ablation_card(paths, include_js=False),
         _portfolio_sleeves_card(paths, include_js=False),
         _queue_timing_card(paths, include_js=False),
         _pretrend_card(paths, include_js=False),

@@ -1,0 +1,355 @@
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from .data_io import write_parquet
+from .manifest import base_manifest, write_json
+from .models.baselines import FEATURES
+from .paths import load_paths
+from .walk_forward import (
+    _load_panel,
+    _predict_elastic_net,
+    _predict_lightgbm,
+    _prepare_matrices,
+    _safe_r2,
+    _safe_rank_ic,
+    _select_elastic_net,
+    _select_lightgbm,
+)
+
+
+CONTROL_FEATURES = [
+    "log_me",
+    "momentum_12_2",
+    "reversal_1",
+    "bm",
+    "rd_to_assets",
+    "profitability",
+    "investment",
+    "leverage",
+    "term_spread_10y2y",
+    "credit_spread_baa_aaa",
+    "vix_mean",
+    "analyst_coverage",
+    "analyst_dispersion",
+]
+
+WRDS_PATENT_FEATURES = [
+    "innovation_signal",
+    "innovation_signal_wrds_proxy",
+    "grant_count",
+    "grant_value_sum",
+    "grant_value_mean",
+    "grant_value_surprise",
+    "patent_stock_count",
+    "patent_stock_value",
+    "backward_cites_sum",
+    "science_link_mean",
+    "intangible_gap_proxy",
+    "novelty_self_proxy",
+    "crowding_market_proxy",
+    "obsolescence_hazard_proxy",
+]
+
+SEMANTIC_FEATURES = [
+    "embedded_grant_count",
+    "embedding_grant_value",
+    "novelty_self",
+    "novelty_market",
+    "crowding_local",
+    "obsolescence_hazard",
+    "cpc_breadth",
+]
+
+INTERACTION_FEATURES = [
+    "novelty_x_real_rate",
+    "obsolescence_x_credit",
+    "innovation_x_vix",
+    "innovation_x_attention",
+]
+
+FORBIDDEN_FEATURE_TOKENS = ("forward_cite", "future")
+
+
+def _dedupe(values: list[str]) -> list[str]:
+    seen: set[str] = set()
+    out: list[str] = []
+    for value in values:
+        if value not in seen:
+            out.append(value)
+            seen.add(value)
+    return out
+
+
+def _safe_feature(col: str) -> bool:
+    low = col.lower()
+    return not any(token in low for token in FORBIDDEN_FEATURE_TOKENS)
+
+
+def _available(panel: pd.DataFrame, candidates: list[str]) -> list[str]:
+    out: list[str] = []
+    for col in candidates:
+        if col in panel.columns and _safe_feature(col) and pd.to_numeric(panel[col], errors="coerce").notna().sum() > 0:
+            out.append(col)
+    return out
+
+
+def _feature_groups(panel: pd.DataFrame) -> dict[str, list[str]]:
+    controls = _available(panel, CONTROL_FEATURES)
+    wrds = _available(panel, WRDS_PATENT_FEATURES)
+    semantic = _available(panel, SEMANTIC_FEATURES)
+    interactions = _available(panel, INTERACTION_FEATURES)
+    full_candidates = _dedupe([*FEATURES, *CONTROL_FEATURES, *WRDS_PATENT_FEATURES, *SEMANTIC_FEATURES, *INTERACTION_FEATURES])
+    groups = {
+        "controls_only": controls,
+        "wrds_patent": _dedupe([*controls, *wrds]),
+        "semantic_patent": _dedupe([*controls, *semantic]),
+        "full": _available(panel, full_candidates),
+    }
+    return {name: cols for name, cols in groups.items() if cols and (name == "controls_only" or len(cols) > len(controls))}
+
+
+def _model_group_key(model: str, feature_group: str) -> str:
+    return f"{model}:{feature_group}"
+
+
+def _monthly_rank_ic(predictions: pd.DataFrame, min_month_obs: int) -> pd.DataFrame:
+    rows: list[dict[str, Any]] = []
+    if predictions.empty:
+        return pd.DataFrame()
+    for (model, feature_group, month), g in predictions.dropna(subset=["prediction", "excess_next_ret"]).groupby(["model", "feature_group", "month"]):
+        if len(g) < min_month_obs or g["prediction"].nunique() < 5:
+            continue
+        rank_ic = _safe_rank_ic(g["prediction"].to_numpy(), g["excess_next_ret"].to_numpy())
+        if rank_ic is not None:
+            rows.append(
+                {
+                    "model": model,
+                    "feature_group": feature_group,
+                    "model_group": _model_group_key(model, feature_group),
+                    "month": month,
+                    "rank_ic": rank_ic,
+                    "n": int(len(g)),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def _decile_returns(predictions: pd.DataFrame, min_month_obs: int) -> pd.DataFrame:
+    rows: list[dict[str, Any]] = []
+    if predictions.empty:
+        return pd.DataFrame()
+    for (model, feature_group, month), g in predictions.dropna(subset=["prediction", "excess_next_ret"]).groupby(["model", "feature_group", "month"]):
+        if len(g) < min_month_obs or g["prediction"].nunique() < 10:
+            continue
+        g = g.copy()
+        try:
+            g["decile"] = pd.qcut(g["prediction"].rank(method="first"), 10, labels=False) + 1
+        except ValueError:
+            continue
+        means = g.groupby("decile")["excess_next_ret"].mean()
+        rows.append(
+            {
+                "model": model,
+                "feature_group": feature_group,
+                "model_group": _model_group_key(model, feature_group),
+                "month": month,
+                "high_low": means.get(10, np.nan) - means.get(1, np.nan),
+                "high": means.get(10, np.nan),
+                "low": means.get(1, np.nan),
+                "n": int(len(g)),
+            }
+        )
+    out = pd.DataFrame(rows)
+    if not out.empty:
+        out["cum_high_low"] = out.groupby(["model", "feature_group"])["high_low"].transform(lambda x: (1 + x.fillna(0)).cumprod() - 1)
+    return out
+
+
+def _tstat(values: pd.Series) -> float | None:
+    clean = pd.to_numeric(values, errors="coerce").dropna()
+    if len(clean) <= 2 or clean.std(ddof=1) <= 0:
+        return None
+    return float(clean.mean() / (clean.std(ddof=1) / np.sqrt(len(clean))))
+
+
+def _summary(predictions: pd.DataFrame, metrics: pd.DataFrame, deciles: pd.DataFrame, rank_ic: pd.DataFrame, groups: dict[str, list[str]]) -> pd.DataFrame:
+    rows: list[dict[str, Any]] = []
+    for (model, feature_group), g in predictions.groupby(["model", "feature_group"]):
+        y = g["excess_next_ret"].to_numpy(dtype="float32")
+        pred = g["prediction"].to_numpy(dtype="float32")
+        monthly = rank_ic[(rank_ic["model"].eq(model)) & (rank_ic["feature_group"].eq(feature_group))] if not rank_ic.empty else pd.DataFrame()
+        dec = deciles[(deciles["model"].eq(model)) & (deciles["feature_group"].eq(feature_group))] if not deciles.empty else pd.DataFrame()
+        years = metrics.loc[(metrics["model"].eq(model)) & (metrics["feature_group"].eq(feature_group)) & (metrics["status"].eq("ok")), "target_year"].unique()
+        rows.append(
+            {
+                "model": model,
+                "feature_group": feature_group,
+                "model_group": _model_group_key(model, feature_group),
+                "feature_count": int(len(groups.get(feature_group, []))),
+                "features_csv": ",".join(groups.get(feature_group, [])),
+                "rows": int(len(g)),
+                "start_month": str(g["month"].min().date()) if len(g) else None,
+                "end_month": str(g["month"].max().date()) if len(g) else None,
+                "rank_ic_pooled": _safe_rank_ic(pred, y),
+                "r2_pooled": _safe_r2(y, pred),
+                "mean_monthly_rank_ic": float(monthly["rank_ic"].mean()) if not monthly.empty else None,
+                "monthly_rank_ic_tstat": _tstat(monthly["rank_ic"]) if not monthly.empty else None,
+                "annualized_high_low": float(dec["high_low"].mean() * 12) if not dec.empty else None,
+                "high_low_tstat": _tstat(dec["high_low"]) if not dec.empty else None,
+                "target_years": sorted(int(x) for x in years),
+            }
+        )
+    summary = pd.DataFrame(rows)
+    if summary.empty:
+        return summary
+    for col in ["rank_ic_pooled", "r2_pooled", "mean_monthly_rank_ic", "annualized_high_low"]:
+        summary[f"delta_{col}_vs_controls"] = np.nan
+    for model, idx in summary.groupby("model").groups.items():
+        model_rows = summary.loc[list(idx)]
+        base = model_rows[model_rows["feature_group"].eq("controls_only")]
+        if base.empty:
+            continue
+        base_row = base.iloc[0]
+        for col in ["rank_ic_pooled", "r2_pooled", "mean_monthly_rank_ic", "annualized_high_low"]:
+            summary.loc[list(idx), f"delta_{col}_vs_controls"] = pd.to_numeric(model_rows[col], errors="coerce") - pd.to_numeric(pd.Series([base_row[col]]), errors="coerce").iloc[0]
+    order = {"controls_only": 0, "wrds_patent": 1, "semantic_patent": 2, "full": 3}
+    summary["feature_group_order"] = summary["feature_group"].map(order).fillna(99).astype(int)
+    return summary.sort_values(["model", "feature_group_order"]).drop(columns=["feature_group_order"])
+
+
+def _json_selection(selected: dict[str, Any]) -> str:
+    return json.dumps(selected, sort_keys=True, default=str)
+
+
+def run_feature_ablation(
+    root: str | None = None,
+    optuna_trials: int = 0,
+    min_train_months: int = 36,
+    models: list[str] | None = None,
+    cpu_threads: int = 8,
+    min_month_obs: int = 30,
+) -> dict[str, Any]:
+    paths = load_paths(root)
+    manifest = base_manifest(paths.root, "feature-ablation")
+    panel, _ = _load_panel(paths)
+    models = models or ["elastic_net", "lightgbm"]
+    groups = _feature_groups(panel)
+    if not groups:
+        manifest.update({"status": "no_features", "panel_rows": int(len(panel))})
+        write_json(paths.manifests / "feature_ablation_manifest.json", manifest)
+        return manifest
+
+    months_by_year = panel.groupby("year")["month"].nunique()
+    candidate_years = [int(year) for year in sorted(months_by_year.index) if year - 1 in months_by_year.index]
+    prediction_frames: list[pd.DataFrame] = []
+    metric_rows: list[dict[str, Any]] = []
+
+    for feature_group, xcols in groups.items():
+        for target_year in candidate_years:
+            train = panel[panel["year"] <= target_year - 2].copy()
+            valid = panel[panel["year"] == target_year - 1].copy()
+            test = panel[panel["year"] == target_year].copy()
+            if train["month"].nunique() < min_train_months or valid.empty or test.empty:
+                continue
+            x_train, y_train, x_valid, y_valid, x_test, y_test, missing_rates, medians = _prepare_matrices(train, valid, test, xcols)
+            x_fit = np.vstack([x_train, x_valid])
+            y_fit = np.concatenate([y_train, y_valid])
+
+            for model_name in models:
+                selected: dict[str, Any]
+                pred: np.ndarray | None = None
+                if model_name == "elastic_net":
+                    selected = _select_elastic_net(x_train, y_train, x_valid, y_valid)
+                    pred = _predict_elastic_net(selected, x_fit, y_fit, x_test)
+                elif model_name == "lightgbm":
+                    selected = _select_lightgbm(x_train, y_train, x_valid, y_valid, optuna_trials=optuna_trials, cpu_threads=cpu_threads)
+                    if selected.get("status") != "missing_lightgbm":
+                        pred = _predict_lightgbm(selected, x_fit, y_fit, x_test, cpu_threads=cpu_threads)
+                else:
+                    selected = {"status": "unknown_model", "model": model_name}
+
+                if pred is None:
+                    metric_rows.append(
+                        {
+                            "model": model_name,
+                            "feature_group": feature_group,
+                            "target_year": int(target_year),
+                            "status": selected.get("status", "failed"),
+                            "selection_json": _json_selection(selected),
+                            "feature_count": int(len(xcols)),
+                        }
+                    )
+                    continue
+                keep = test[["gvkey", "permno", "month", "excess_next_ret"]].copy()
+                keep["model"] = model_name
+                keep["feature_group"] = feature_group
+                keep["model_group"] = _model_group_key(model_name, feature_group)
+                keep["target_year"] = int(target_year)
+                keep["prediction"] = pred
+                prediction_frames.append(keep)
+                metric_rows.append(
+                    {
+                        "model": model_name,
+                        "feature_group": feature_group,
+                        "model_group": _model_group_key(model_name, feature_group),
+                        "target_year": int(target_year),
+                        "status": "ok",
+                        "train_start": str(train["month"].min().date()),
+                        "train_end": str(train["month"].max().date()),
+                        "valid_year": int(target_year - 1),
+                        "test_year": int(target_year),
+                        "train_rows": int(len(train)),
+                        "valid_rows": int(len(valid)),
+                        "test_rows": int(len(test)),
+                        "test_rank_ic": _safe_rank_ic(pred, y_test),
+                        "test_r2": _safe_r2(y_test, pred),
+                        "selection_json": _json_selection(selected),
+                        "feature_count": int(len(xcols)),
+                        "features_csv": ",".join(xcols),
+                        "mean_missing_rate": float(missing_rates.mean()),
+                        "median_imputation_features": int(medians.shape[0]),
+                    }
+                )
+
+    predictions = pd.concat(prediction_frames, ignore_index=True) if prediction_frames else pd.DataFrame(columns=["gvkey", "permno", "month", "excess_next_ret", "model", "feature_group", "model_group", "target_year", "prediction"])
+    metrics = pd.DataFrame(metric_rows)
+    rank_ic = _monthly_rank_ic(predictions, min_month_obs=min_month_obs)
+    deciles = _decile_returns(predictions, min_month_obs=min_month_obs)
+    summary = _summary(predictions, metrics, deciles, rank_ic, groups) if not predictions.empty else pd.DataFrame()
+
+    output_paths = {
+        "predictions": paths.outputs / "predictions" / "feature_ablation_predictions.parquet",
+        "metrics": paths.outputs / "tables" / "feature_ablation_metrics.parquet",
+        "monthly_rank_ic": paths.outputs / "tables" / "feature_ablation_rank_ic.parquet",
+        "deciles": paths.outputs / "tables" / "feature_ablation_deciles.parquet",
+        "summary": paths.outputs / "tables" / "feature_ablation_summary.parquet",
+    }
+    write_parquet(predictions, output_paths["predictions"])
+    write_parquet(metrics, output_paths["metrics"])
+    write_parquet(rank_ic, output_paths["monthly_rank_ic"])
+    write_parquet(deciles, output_paths["deciles"])
+    write_parquet(summary, output_paths["summary"])
+
+    manifest.update(
+        {
+            "status": "ok" if not predictions.empty else "no_predictions",
+            "panel_rows": int(len(panel)),
+            "feature_groups": groups,
+            "models": models,
+            "optuna_trials": int(optuna_trials),
+            "min_train_months": int(min_train_months),
+            "min_month_obs": int(min_month_obs),
+            "candidate_years": candidate_years,
+            "predictions_rows": int(len(predictions)),
+            "metric_rows": int(len(metrics)),
+            "summary": summary.to_dict(orient="records") if not summary.empty else [],
+            "outputs": {name: str(path) for name, path in output_paths.items()},
+        }
+    )
+    write_json(paths.manifests / "feature_ablation_manifest.json", manifest)
+    return manifest

@@ -17,6 +17,7 @@ SECRET_PATTERNS = {
 
 SKIP_DIRS = {
     ".git",
+    ".venv",
     "__pycache__",
     ".pytest_cache",
     ".mypy_cache",
@@ -28,6 +29,11 @@ SKIP_DIRS = {
     "data/models",
     "logs",
     "outputs",
+    "scratch",
+}
+
+SKIP_FILES = {
+    ("data", "manifests", "public_check_manifest.json"),
 }
 
 BINARY_EXTENSIONS = {
@@ -52,6 +58,8 @@ def _iter_files(root: Path) -> Iterable[Path]:
             continue
         rel_parts = path.relative_to(root).parts
         if any(rel_parts[: len(parts)] == parts for parts in skip_parts):
+            continue
+        if rel_parts in SKIP_FILES:
             continue
         if path.suffix.lower() in BINARY_EXTENSIONS:
             continue

@@ -45,7 +45,7 @@ def test_evaluate_portfolios_cost_frontier(tmp_path: Path) -> None:
     processed = tmp_path / "data" / "processed"
     processed.mkdir(parents=True)
     rows = []
-    for month in pd.date_range("2020-01-31", periods=36, freq="M"):
+    for month in pd.date_range("2020-01-31", periods=36, freq="ME"):
         for i in range(80):
             rows.append(
                 {

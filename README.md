@@ -30,6 +30,7 @@ python -m ptpg.cli evaluate-portfolios --root /scratch/nt612/Github/Patent-to-Pr
 python -m ptpg.cli portfolio-sleeves --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli empirical-extensions --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli walk-forward-models --optuna-trials 6 --root /scratch/nt612/Github/Patent-to-Price\ Gap
+python -m ptpg.cli feature-ablation --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli robustness-diagnostics --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli statistical-validation --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli identification-diagnostics --root /scratch/nt612/Github/Patent-to-Price\ Gap
@@ -40,7 +41,7 @@ python -m ptpg.cli build-dashboard --root /scratch/nt612/Github/Patent-to-Price\
 python -m ptpg.cli public-check --root .
 ```
 
-For a full proposal run, keep PatentsView ODP bulk tables such as `g_patent`, `g_patent_abstract`, and `g_cpc_current` under ignored `data/external/` storage on Amarel, then rerun `enrich-patents --all-linked`, `embed-patents`, `build-technology-features`, `train-patent-set-encoder`, `evaluate-portfolios`, `portfolio-sleeves`, `empirical-extensions`, `walk-forward-models`, `robustness-diagnostics`, `statistical-validation`, `identification-diagnostics`, `event-validation`, `model-interpretability`, `make-figures`, and `build-dashboard`.
+For a full proposal run, keep PatentsView ODP bulk tables such as `g_patent`, `g_patent_abstract`, and `g_cpc_current` under ignored `data/external/` storage on Amarel, then rerun `enrich-patents --all-linked`, `embed-patents`, `build-technology-features`, `train-patent-set-encoder`, `evaluate-portfolios`, `portfolio-sleeves`, `empirical-extensions`, `walk-forward-models`, `feature-ablation`, `robustness-diagnostics`, `statistical-validation`, `identification-diagnostics`, `event-validation`, `model-interpretability`, `make-figures`, and `build-dashboard`.
 
 ## Pipeline Stages
 
@@ -50,7 +51,7 @@ For a full proposal run, keep PatentsView ODP bulk tables such as `g_patent`, `g
 - Patent embeddings: PatentSBERTa on GPU when available, with a deterministic text-hash fallback for smoke tests.
 - Technology-space features: `novelty_self`, `novelty_market`, `crowding_local`, `obsolescence_hazard`, and embedding-based grant value.
 - Model ladder: sorts, Fama-MacBeth, Elastic Net, LightGBM, tabular GPU net, and patent-set encoder.
-- Evaluation: strict annual walk-forward predictions, rank IC, OOS R2, factor-adjusted alpha, turnover, transaction-cost frontier, broad/patent-intensive/event portfolio sleeves, Fama-MacBeth horse races, state/event heterogeneity, microcap/liquidity/delay robustness, capacity diagnostics, block-bootstrap inference, placebo tests, queue-timing, fake-date, pre-trend, and within-firm event validation diagnostics, model comparison, calibration, TreeSHAP-style interpretability, publication-quality figures, and a public-safe interactive dashboard.
+- Evaluation: strict annual walk-forward predictions, controls/WRDS/semantic feature ablations, rank IC, OOS R2, factor-adjusted alpha, turnover, transaction-cost frontier, broad/patent-intensive/event portfolio sleeves, Fama-MacBeth horse races, state/event heterogeneity, microcap/liquidity/delay robustness, capacity diagnostics, block-bootstrap inference, placebo tests, queue-timing, fake-date, pre-trend, and within-firm event validation diagnostics, model comparison, calibration, TreeSHAP-style interpretability, publication-quality figures, and a public-safe interactive dashboard.
 
 ## Data Policy
 

@@ -60,6 +60,10 @@ def _pretty_label(value: str) -> str:
         "event": "Event",
         "walk_lightgbm": "Walk-forward LightGBM",
         "walk_elastic_net": "Walk-forward Elastic Net",
+        "controls_only": "Controls only",
+        "wrds_patent": "WRDS patent + controls",
+        "semantic_patent": "Semantic patent + controls",
+        "full": "Full feature set",
     }
     return labels.get(value, value.replace("_", " "))
 
@@ -484,6 +488,59 @@ def run_make_figures(root: str | None = None) -> dict:
             ax.legend(frameon=False, loc="best")
             _save_all(fig, fig_dir, "walk_forward_cumulative", outputs)
             plt.close(fig)
+
+    ablation_path = paths.outputs / "tables" / "feature_ablation_summary.parquet"
+    if ablation_path.exists():
+        ablation = pd.read_parquet(ablation_path)
+        required = {"model", "feature_group", "mean_monthly_rank_ic", "annualized_high_low"}
+        if not ablation.empty and required.issubset(ablation.columns):
+            order = {"controls_only": 0, "wrds_patent": 1, "semantic_patent": 2, "full": 3}
+            use = ablation.copy()
+            use["order"] = use["feature_group"].map(order).fillna(99).astype(int)
+            use["plot_label"] = use["model"].map(_model_label) + " / " + use["feature_group"].map(_pretty_label)
+            use = use.sort_values(["model", "order"])
+
+            fig, ax = plt.subplots(figsize=(8.8, max(4.4, 0.36 * len(use) + 1.4)), constrained_layout=True)
+            colors = np.where(pd.to_numeric(use["mean_monthly_rank_ic"], errors="coerce").fillna(0) >= 0, "#2f6f5e", "#b35c44")
+            ax.barh(use["plot_label"], use["mean_monthly_rank_ic"], color=colors)
+            ax.axvline(0, color="black", lw=0.8)
+            ax.set_title("Feature Ablation: Walk-Forward Rank IC")
+            ax.set_xlabel("Mean monthly Spearman IC")
+            if "monthly_rank_ic_tstat" in use.columns:
+                xmin, xmax = ax.get_xlim()
+                span = xmax - xmin if xmax > xmin else 1.0
+                ax.set_xlim(xmin - 0.16 * span, xmax + 0.16 * span)
+                xmin, xmax = ax.get_xlim()
+                span = xmax - xmin
+                for y, row in enumerate(use.itertuples(index=False)):
+                    val = float(row.mean_monthly_rank_ic) if pd.notna(row.mean_monthly_rank_ic) else 0.0
+                    tstat = getattr(row, "monthly_rank_ic_tstat", np.nan)
+                    if pd.notna(tstat):
+                        ax.text(val + (0.018 * span if val >= 0 else -0.018 * span), y, f"t={tstat:.2f}", va="center", ha="left" if val >= 0 else "right", fontsize=8)
+            _save_all(fig, fig_dir, "feature_ablation_rank_ic", outputs)
+            plt.close(fig)
+
+            spread = use.dropna(subset=["annualized_high_low"]).copy()
+            if not spread.empty:
+                fig, ax = plt.subplots(figsize=(8.8, max(4.4, 0.36 * len(spread) + 1.4)), constrained_layout=True)
+                colors = np.where(spread["annualized_high_low"] >= 0, "#2f6f5e", "#b35c44")
+                ax.barh(spread["plot_label"], spread["annualized_high_low"], color=colors)
+                ax.axvline(0, color="black", lw=0.8)
+                ax.set_title("Feature Ablation: High-minus-Low Return")
+                ax.set_xlabel("Annualized high-minus-low return")
+                if "high_low_tstat" in spread.columns:
+                    xmin, xmax = ax.get_xlim()
+                    span = xmax - xmin if xmax > xmin else 1.0
+                    ax.set_xlim(xmin - 0.16 * span, xmax + 0.16 * span)
+                    xmin, xmax = ax.get_xlim()
+                    span = xmax - xmin
+                    for y, row in enumerate(spread.itertuples(index=False)):
+                        val = float(row.annualized_high_low)
+                        tstat = getattr(row, "high_low_tstat", np.nan)
+                        if pd.notna(tstat):
+                            ax.text(val + (0.018 * span if val >= 0 else -0.018 * span), y, f"t={tstat:.2f}", va="center", ha="left" if val >= 0 else "right", fontsize=8)
+                _save_all(fig, fig_dir, "feature_ablation_high_low", outputs)
+                plt.close(fig)
 
     robustness_path = paths.outputs / "tables" / "robustness_summary.parquet"
     if robustness_path.exists():
