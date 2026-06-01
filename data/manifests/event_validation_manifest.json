@@ -1,0 +1,39 @@
+{
+  "available_signals": [
+    "grant_value_proxy",
+    "innovation_signal",
+    "novelty_self",
+    "novelty_market",
+    "crowding_local",
+    "obsolescence_hazard",
+    "embedding_grant_value"
+  ],
+  "command": "event-validation",
+  "created_utc": "2026-06-01T05:33:20+00:00",
+  "event_rows": 148528,
+  "event_signal_rows": 148528,
+  "git_sha": null,
+  "min_firm_events": 4,
+  "min_month_obs": 40,
+  "outputs": {
+    "event_timing_placebo_returns": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/event_timing_placebo_returns.parquet",
+    "event_timing_placebo_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/event_timing_placebo_summary.parquet",
+    "event_within_firm_monthly": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/event_within_firm_monthly.parquet",
+    "event_within_firm_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/event_within_firm_summary.parquet"
+  },
+  "pid": 1482813,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "pseudo_offsets_days": [
+    180,
+    365
+  ],
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "rows": {
+    "event_timing_placebo_returns": 148528,
+    "event_timing_placebo_summary": 15,
+    "event_within_firm_monthly": 2268,
+    "event_within_firm_summary": 21
+  },
+  "status": "ok"
+}

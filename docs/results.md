@@ -33,6 +33,8 @@ Headline diagnostics:
 - Queue-timing diagnostics are feasible with WRDS grant/application dates. Leave-one-firm-out application queue pendency strongly predicts realized patent pendency, with a standardized first-stage coefficient of 0.2217, t-statistic 318.90, R2 0.0492, and 1,469,437 patents.
 - Queue-sorted grant-event returns do not support a clean positive underreaction mechanism. High-minus-low returns by leave-one-firm-out queue pendency are -0.05% over 5 trading days, -0.04% over 20 trading days, and -0.51% over 60 trading days, with the 60-day HAC t-statistic equal to -2.22.
 - Event pre-trend placebos are important. Mean post-grant returns are positive over 5, 20, and 60 trading days, but matched pre-grant returns are also positive; post-minus-pre differences are small and statistically weak across all three windows.
+- Fake grant-date placebos reinforce the timing caution. Actual grant-date mean returns are 0.32%, 1.16%, and 3.21% over 5, 20, and 60 trading days, but pseudo-events 365 days earlier are 0.36%, 1.24%, and 3.37%; actual-minus-fake differences are small with HAC t-statistics between -0.23 and -0.12.
+- Within-firm event validation does not rescue a positive underreaction claim. Grant-value proxy slopes are near zero, while the WRDS innovation signal is negative within firm at 20 and 60 trading days, with HAC t-statistics -1.97 and -2.61.
 - No publication-date field is detected in the WRDS/PatentsView-derived inputs used by the current run, so publication-stage timing tests remain infeasible without another publication-date source.
 
 Interpretation: the semantic layer is empirically useful for cross-sectional ranking, and the grant-event layer remains promising. The monthly portfolio evidence is still not strong enough to claim a tradable patent underreaction anomaly.
@@ -47,7 +49,7 @@ The proposal-grade enrichment/modeling path now includes:
 - a GPU patent-set encoder over active patent portfolios,
 - strict annual walk-forward Elastic Net and Optuna-LightGBM horse races,
 - IBES attention controls and VIX state interactions,
-- factor-alpha, transaction-cost, state-dependent, event-heterogeneity, queue-timing identification, pre-trend placebo, robustness, capacity, bootstrap, placebo, calibration, TreeSHAP-style interpretability, and Fama-MacBeth horse-race diagnostics,
+- factor-alpha, transaction-cost, state-dependent, event-heterogeneity, queue-timing identification, pre-trend and fake-date placebos, within-firm event validation, robustness, capacity, bootstrap, placebo, calibration, TreeSHAP-style interpretability, and Fama-MacBeth horse-race diagnostics,
 - expanded static figure pack and interactive dashboard.
 
 ![Strict walk-forward rank IC](figures/walk_forward_rank_ic.png)
@@ -71,6 +73,10 @@ The proposal-grade enrichment/modeling path now includes:
 ![Queue-timing event sorts](figures/queue_timing_event_sorts.png)
 
 ![Patent grant event pre-trend placebo](figures/event_pretrend_placebo.png)
+
+![Fake grant-date event placebos](figures/event_timing_placebos.png)
+
+![Within-firm patent grant event slopes](figures/event_within_firm_slopes.png)
 
 ![Signal rank IC](figures/signal_rank_ic.png)
 

@@ -40,6 +40,12 @@ def _pretty_label(value: str) -> str:
         "pre": "Pre-event",
         "post": "Post-event",
         "post_minus_pre": "Post minus pre",
+        "actual": "Actual grant",
+        "lag_180d": "Fake date -180d",
+        "lag_365d": "Fake date -365d",
+        "actual_minus_lag_180d": "Actual - fake -180d",
+        "actual_minus_lag_365d": "Actual - fake -365d",
+        "grant_value_proxy": "Grant-value proxy",
         "all": "All",
         "nonmicrocap": "Nonmicrocap",
         "liquid_price5": "Liquid, price >= 5",
@@ -308,6 +314,59 @@ def run_make_figures(root: str | None = None) -> dict:
                 ax.set_xticklabels([_pretty_label(h) for h in pivot.index])
                 ax.legend(frameon=False, loc="best")
                 _save_all(fig, fig_dir, "event_pretrend_placebo", outputs)
+                plt.close(fig)
+
+    timing_path = paths.outputs / "tables" / "event_timing_placebo_summary.parquet"
+    if timing_path.exists():
+        timing = pd.read_parquet(timing_path)
+        if not timing.empty and {"horizon", "window", "mean_return"}.issubset(timing.columns):
+            keep_windows = ["actual", "lag_180d", "lag_365d"]
+            use = timing[timing["window"].isin(keep_windows)].copy()
+            if not use.empty:
+                order = ["5d", "20d", "60d"]
+                pivot = use.pivot_table(index="horizon", columns="window", values="mean_return", aggfunc="mean").reindex(order)
+                pivot = pivot[[c for c in keep_windows if c in pivot.columns]]
+                x = np.arange(len(pivot.index))
+                width = 0.24
+                colors = {"actual": "#2f6f5e", "lag_180d": "#7f8c8d", "lag_365d": "#b35c44"}
+                fig, ax = plt.subplots(figsize=(7.9, 4.7), constrained_layout=True)
+                for idx, col in enumerate(pivot.columns):
+                    ax.bar(x + (idx - (len(pivot.columns) - 1) / 2) * width, pivot[col], width=width, label=_pretty_label(col), color=colors.get(col))
+                ax.axhline(0, color="black", lw=0.8)
+                ax.set_title("Fake Grant-Date Event Placebos")
+                ax.set_ylabel("Mean post-event return")
+                ax.set_xticks(x)
+                ax.set_xticklabels([_pretty_label(h) for h in pivot.index])
+                ax.legend(frameon=False, loc="best")
+                _save_all(fig, fig_dir, "event_timing_placebos", outputs)
+                plt.close(fig)
+
+    within_path = paths.outputs / "tables" / "event_within_firm_summary.parquet"
+    if within_path.exists():
+        within = pd.read_parquet(within_path)
+        if not within.empty and {"signal", "horizon", "mean_slope"}.issubset(within.columns):
+            use = within[within["horizon"].astype(str).isin(["20d", "60d"])].copy()
+            if not use.empty:
+                use["plot_label"] = use["signal"].map(_pretty_label) + " / " + use["horizon"].map(_pretty_label)
+                use = use.sort_values("mean_slope")
+                fig, ax = plt.subplots(figsize=(8.4, 5.4), constrained_layout=True)
+                colors = np.where(use["mean_slope"] >= 0, "#2f6f5e", "#b35c44")
+                ax.barh(use["plot_label"], use["mean_slope"], color=colors)
+                ax.axvline(0, color="black", lw=0.8)
+                ax.set_title("Within-Firm Patent Grant Event Slopes")
+                ax.set_xlabel("Post-grant return per within-firm signal SD")
+                if "tstat_hac" in use.columns:
+                    xmin, xmax = ax.get_xlim()
+                    span = xmax - xmin if xmax > xmin else 1.0
+                    ax.set_xlim(xmin - 0.14 * span, xmax + 0.14 * span)
+                    xmin, xmax = ax.get_xlim()
+                    span = xmax - xmin
+                    for y, row in enumerate(use.itertuples(index=False)):
+                        val = float(row.mean_slope)
+                        tstat = getattr(row, "tstat_hac", np.nan)
+                        if pd.notna(tstat):
+                            ax.text(val + (0.016 * span if val >= 0 else -0.016 * span), y, f"t={tstat:.2f}", va="center", ha="left" if val >= 0 else "right", fontsize=8)
+                _save_all(fig, fig_dir, "event_within_firm_slopes", outputs)
                 plt.close(fig)
 
     walk_summary_path = paths.outputs / "tables" / "walk_forward_summary.parquet"

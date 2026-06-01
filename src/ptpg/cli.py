@@ -126,6 +126,9 @@ def main() -> None:
     stats.add_argument("--quantiles", type=int, default=10)
     ident = sub.add_parser("identification-diagnostics", parents=[root_parent], help="Run queue-timing and event pre-trend identification diagnostics")
     ident.add_argument("--min-month-obs", type=int, default=40)
+    event_val = sub.add_parser("event-validation", parents=[root_parent], help="Run fake grant-date and within-firm event validation diagnostics")
+    event_val.add_argument("--min-firm-events", type=int, default=4)
+    event_val.add_argument("--min-month-obs", type=int, default=40)
     interp = sub.add_parser("model-interpretability", parents=[root_parent], help="Train LightGBM and export TreeSHAP-style feature attribution diagnostics")
     interp.add_argument("--max-train-rows", type=int, default=300_000)
     interp.add_argument("--max-explain-rows", type=int, default=50_000)
@@ -221,6 +224,10 @@ def main() -> None:
         from .identification import run_identification_diagnostics
 
         _print(run_identification_diagnostics(root, min_month_obs=args.min_month_obs))
+    elif args.cmd == "event-validation":
+        from .event_validation import run_event_validation
+
+        _print(run_event_validation(root, min_firm_events=args.min_firm_events, min_month_obs=args.min_month_obs))
     elif args.cmd == "model-interpretability":
         _print(
             run_model_interpretability(

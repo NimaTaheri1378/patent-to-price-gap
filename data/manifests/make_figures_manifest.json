@@ -1,6 +1,6 @@
 {
   "command": "make-figures",
-  "created_utc": "2026-06-01T05:15:25+00:00",
+  "created_utc": "2026-06-01T05:35:47+00:00",
   "figures": [
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/decile_long_short.png",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/decile_long_short.svg",
@@ -32,6 +32,12 @@
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_pretrend_placebo.png",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_pretrend_placebo.svg",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_pretrend_placebo.pdf",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_timing_placebos.png",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_timing_placebos.svg",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_timing_placebos.pdf",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_within_firm_slopes.png",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_within_firm_slopes.svg",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_within_firm_slopes.pdf",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/walk_forward_rank_ic.png",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/walk_forward_rank_ic.svg",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/walk_forward_rank_ic.pdf",
@@ -79,7 +85,7 @@
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/patent_citation_map.pdf"
   ],
   "git_sha": null,
-  "pid": 1481847,
+  "pid": 1483101,
   "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
   "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
   "root": "/scratch/nt612/Github/Patent-to-Price Gap"

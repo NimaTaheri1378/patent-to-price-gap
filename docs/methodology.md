@@ -25,6 +25,8 @@ The robustness, validation, and interpretability layers now report signal-by-sig
 
 The identification-diagnostics layer uses WRDS application and grant dates to construct patent pendency and leave-one-firm-out patent-examiner queue cells. Queue cells are defined by patent type, first CPC section when available, and application year. The diagnostics report a first-stage regression of realized pendency on leave-one-firm-out queue pendency, grant-event sorts by queue pendency and residual pendency, and pre-event return placebos that compare post-grant drift with the same stock's return before the grant date. Publication-stage timing tests are reported as infeasible unless a publication-date field is present in the available patent inputs.
 
+The event-validation layer adds two tighter timing checks. First, it computes returns after fake grant dates 180 and 365 calendar days before the actual grant date using the same stock's CRSP daily returns, then compares actual and fake event means by calendar month with HAC time-series inference. Second, it estimates within-firm event slopes by demeaning patent signals and event-window returns within firm, then summarizing monthly cross-sectional slopes over time.
+
 ## Evaluation
 
 The evaluation stack reports rank IC, OOS R2, decile monotonicity, factor-adjusted alpha, turnover, transaction-cost sensitivity, event drift, robustness by sample and controls, capacity by dollar-volume tercile, bootstrap uncertainty, placebo fit, calibration, interpretability, and visual diagnostics. Random cross-validation is not used.
