@@ -197,6 +197,51 @@ def _holding_period_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Holding Periods</h2>{_fig_html(fig, include_js, "ptpg-holding-periods")}</section>'
 
 
+def _risk_diagnostics_card(paths, include_js: bool) -> str:
+    risk = _read_table(paths, "portfolio_risk_summary")
+    required = {"strategy_label", "net_sharpe", "net_max_drawdown", "net_annualized"}
+    if risk.empty or not required.issubset(risk.columns):
+        return _empty_card("Portfolio Risk", "No portfolio risk diagnostics found.")
+    use = risk.copy()
+    for col in ["net_sharpe", "net_max_drawdown", "net_annualized", "net_sortino", "n_periods"]:
+        if col in use.columns:
+            use[col] = pd.to_numeric(use[col], errors="coerce")
+    use = use.dropna(subset=["net_sharpe", "net_max_drawdown", "net_annualized"])
+    if use.empty:
+        return _empty_card("Portfolio Risk", "Portfolio risk diagnostics have no plottable rows.")
+    use["importance"] = use["net_sharpe"].abs() + use["net_annualized"].abs()
+    use = use.sort_values("importance").tail(16).sort_values("net_sharpe")
+    custom = np.column_stack(
+        [
+            pd.to_numeric(use.get("net_sortino", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan),
+            pd.to_numeric(use.get("n_periods", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan),
+            pd.to_numeric(use.get("cost_bps_one_way", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan),
+            pd.to_numeric(use["net_annualized"], errors="coerce").fillna(np.nan),
+        ]
+    )
+    fig = go.Figure(
+        go.Scatter(
+            x=use["net_max_drawdown"],
+            y=use["net_sharpe"],
+            mode="markers",
+            text=use["strategy_label"],
+            customdata=custom,
+            marker=dict(
+                size=11,
+                color=use["net_annualized"],
+                colorscale="RdYlGn",
+                cmid=0,
+                line=dict(width=0.7, color="#203040"),
+                colorbar=dict(title="Net return"),
+            ),
+            hovertemplate="%{text}<br>Net Sharpe: %{y:.2f}<br>Max drawdown: %{x:.2%}<br>Net return: %{customdata[3]:.2%}<br>Sortino: %{customdata[0]:.2f}<br>Periods: %{customdata[1]:.0f}<br>Cost: %{customdata[2]:.0f} bps<extra></extra>",
+        )
+    )
+    fig.update_layout(title="Net Sharpe and Drawdown by Portfolio Stream", xaxis_title="Net max drawdown", yaxis_title="Net Sharpe", height=430, margin=dict(l=60, r=30, t=55, b=45))
+    fig.add_hline(y=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Portfolio Risk</h2>{_fig_html(fig, include_js, "ptpg-portfolio-risk")}</section>'
+
+
 def _feature_ablation_card(paths, include_js: bool) -> str:
     summary = _read_table(paths, "feature_ablation_summary")
     required = {"model", "feature_group", "mean_monthly_rank_ic", "annualized_high_low"}
@@ -582,6 +627,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _robustness_card(paths, include_js=False),
         _walk_forward_card(paths, include_js=False),
         _holding_period_card(paths, include_js=False),
+        _risk_diagnostics_card(paths, include_js=False),
         _feature_ablation_card(paths, include_js=False),
         _feature_ablation_economics_card(paths, include_js=False),
         _portfolio_sleeves_card(paths, include_js=False),

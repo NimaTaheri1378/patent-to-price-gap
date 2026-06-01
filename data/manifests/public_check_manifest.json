@@ -1,11 +1,11 @@
 {
   "command": "public-check",
-  "created_utc": "2026-06-01T07:56:17+00:00",
+  "created_utc": "2026-06-01T08:14:36+00:00",
   "finding_count": 0,
   "findings": [],
-  "git_sha": "d9e447be336568c2670c747b17944aedab7d6f90",
-  "pid": 19876,
-  "platform": "Windows-11-10.0.26200-SP0",
-  "python": "3.14.0 (tags/v3.14.0:ebf955d, Oct  7 2025, 10:15:03) [MSC v.1944 64 bit (AMD64)]",
-  "root": "F:\\Github\\Patent-to-Price Gap"
+  "git_sha": null,
+  "pid": 1491263,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap"
 }

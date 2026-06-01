@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import platform
 import subprocess
 import sys
 from datetime import datetime, timezone
+from numbers import Integral, Real
 from pathlib import Path
 from typing import Any
 
@@ -48,7 +50,21 @@ def base_manifest(root: Path, command: str) -> dict[str, Any]:
 
 
 def write_json(path: Path, payload: dict[str, Any] | list[Any]) -> None:
+    def clean(value):
+        if isinstance(value, dict):
+            return {str(key): clean(item) for key, item in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [clean(item) for item in value]
+        if isinstance(value, bool) or value is None:
+            return value
+        if isinstance(value, Integral):
+            return int(value)
+        if isinstance(value, Real):
+            numeric = float(value)
+            return numeric if math.isfinite(numeric) else None
+        return value
+
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as fh:
-        json.dump(payload, fh, indent=2, sort_keys=True, default=str)
+        json.dump(clean(payload), fh, indent=2, sort_keys=True, default=str, allow_nan=False)
         fh.write("\n")

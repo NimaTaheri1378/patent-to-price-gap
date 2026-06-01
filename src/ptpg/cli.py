@@ -22,6 +22,7 @@ from .evaluation import run_evaluate_portfolios
 from .empirical_extensions import run_empirical_extensions
 from .feature_ablation import run_feature_ablation
 from .holding_period import run_holding_period_diagnostics
+from .risk_diagnostics import run_portfolio_risk_diagnostics
 from .walk_forward import run_walk_forward_models
 from .robustness import run_robustness_diagnostics
 from .statistical_validation import run_statistical_validation
@@ -134,6 +135,8 @@ def main() -> None:
     holding.add_argument("--horizons", default="1,3,6,12")
     holding.add_argument("--quantiles", type=int, default=10)
     holding.add_argument("--min-month-obs", type=int, default=30)
+    risk = sub.add_parser("portfolio-risk-diagnostics", parents=[root_parent], help="Summarize portfolio Sharpe, Sortino, drawdown, and tail risk")
+    risk.add_argument("--cost-bps", type=int, default=10)
     sub.add_parser("robustness-diagnostics", parents=[root_parent], help="Run microcap, liquidity, delay, industry-neutral, and capacity diagnostics")
     stats = sub.add_parser("statistical-validation", parents=[root_parent], help="Run bootstrap, subperiod, placebo, model-comparison, and calibration diagnostics")
     stats.add_argument("--block-length", type=int, default=6)
@@ -236,6 +239,8 @@ def main() -> None:
     elif args.cmd == "holding-period-diagnostics":
         horizons = [int(x.strip()) for x in args.horizons.split(",") if x.strip()]
         _print(run_holding_period_diagnostics(root, horizons=horizons, quantiles=args.quantiles, min_month_obs=args.min_month_obs))
+    elif args.cmd == "portfolio-risk-diagnostics":
+        _print(run_portfolio_risk_diagnostics(root, cost_bps=args.cost_bps))
     elif args.cmd == "robustness-diagnostics":
         _print(run_robustness_diagnostics(root))
     elif args.cmd == "statistical-validation":

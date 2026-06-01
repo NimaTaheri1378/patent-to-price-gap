@@ -517,6 +517,31 @@ def run_make_figures(root: str | None = None) -> dict:
                 _save_all(fig, fig_dir, "holding_period_decay", outputs)
                 plt.close(fig)
 
+    risk_path = paths.outputs / "tables" / "portfolio_risk_summary.parquet"
+    if risk_path.exists():
+        risk = pd.read_parquet(risk_path)
+        required = {"strategy_label", "net_sharpe", "net_max_drawdown", "net_annualized"}
+        if not risk.empty and required.issubset(risk.columns):
+            use = risk.copy()
+            for col in ["net_sharpe", "net_max_drawdown", "net_annualized"]:
+                use[col] = pd.to_numeric(use[col], errors="coerce")
+            use = use.dropna(subset=["net_sharpe", "net_max_drawdown", "net_annualized"])
+            if not use.empty:
+                use["importance"] = use["net_sharpe"].abs() + use["net_annualized"].abs()
+                use = use.sort_values("importance").tail(12).sort_values("net_sharpe")
+                fig, axes = plt.subplots(1, 2, figsize=(10.8, max(4.8, 0.34 * len(use) + 1.4)), constrained_layout=True)
+                colors = np.where(use["net_annualized"] >= 0, "#2f6f5e", "#b35c44")
+                axes[0].barh(use["strategy_label"], use["net_sharpe"], color=colors)
+                axes[0].axvline(0, color="black", lw=0.8)
+                axes[0].set_title("Net Sharpe After Costs", pad=12)
+                axes[0].set_xlabel("Sharpe after costs")
+                axes[1].barh(use["strategy_label"], use["net_max_drawdown"], color="#455a64")
+                axes[1].axvline(0, color="black", lw=0.8)
+                axes[1].set_title("Net Drawdown", pad=12)
+                axes[1].set_xlabel("Maximum drawdown")
+                _save_all(fig, fig_dir, "portfolio_risk_diagnostics", outputs)
+                plt.close(fig)
+
     ablation_path = paths.outputs / "tables" / "feature_ablation_summary.parquet"
     if ablation_path.exists():
         ablation = pd.read_parquet(ablation_path)
