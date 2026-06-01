@@ -1,6 +1,6 @@
 {
   "command": "robustness-diagnostics",
-  "created_utc": "2026-06-01T03:54:58+00:00",
+  "created_utc": "2026-06-01T10:41:01+00:00",
   "git_sha": null,
   "outputs": {
     "capacity_monthly": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/capacity_monthly.parquet",
@@ -9,15 +9,15 @@
     "robustness_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/robustness_summary.parquet"
   },
   "panel_rows": 765936,
-  "pid": 1478044,
+  "pid": 1498673,
   "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
   "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
   "root": "/scratch/nt612/Github/Patent-to-Price Gap",
   "rows": {
     "capacity_monthly": 1142,
     "capacity_summary": 12,
-    "robustness_monthly": 3024,
-    "robustness_summary": 32
+    "robustness_monthly": 4170,
+    "robustness_summary": 44
   },
   "signals": [
     "innovation_signal",

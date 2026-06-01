@@ -32,6 +32,7 @@ def test_robustness_diagnostics_write_delay_and_capacity_tables(tmp_path: Path) 
                     "price": 5 + i / 10,
                     "mthvol": 1000 + i * 25,
                     "patent_stock_count": i % 4,
+                    "patent_stock_value": (i % 11) * 1000,
                     "rd_to_assets": (i % 10) / 100,
                 }
             )
@@ -42,6 +43,13 @@ def test_robustness_diagnostics_write_delay_and_capacity_tables(tmp_path: Path) 
     capacity = pd.read_parquet(tmp_path / "outputs" / "tables" / "capacity_summary.parquet")
 
     assert manifest["status"] == "ok"
-    assert {"delay_1m", "delay_2m", "industry_neutral"}.issubset(set(summary["spec"]))
+    assert {
+        "delay_1m",
+        "delay_2m",
+        "industry_neutral",
+        "mega_cap_excluded",
+        "top_patent_stock_excluded",
+        "top_patent_value_excluded",
+    }.issubset(set(summary["spec"]))
     assert set(capacity["liquidity_bucket"]).issubset({"low", "mid", "high"})
     assert capacity["signal"].nunique() >= 2

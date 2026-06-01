@@ -49,7 +49,8 @@ def _pretty_label(value: str) -> str:
         "actual_minus_lag_365d": "Actual - fake -365d",
         "grant_value_proxy": "Grant-value proxy",
         "all": "All",
-        "nonmicrocap": "Nonmicrocap",
+        "nonmicrocap": "Ex micro",
+        "mega_cap_excluded": "Ex mega",
         "liquid_price5": "Liquid, price >= 5",
         "high_rd": "High R&D",
         "low_analyst_coverage": "Low analyst coverage",
@@ -59,6 +60,8 @@ def _pretty_label(value: str) -> str:
         "channel_z": "Channel",
         "signal_z": "Signal",
         "patent_active": "Patent-active",
+        "top_patent_stock_excluded": "Ex top patent stock",
+        "top_patent_value_excluded": "Ex top patent value",
         "industry_neutral": "Industry neutral",
         "delay_1m": "Delay 1m",
         "delay_2m": "Delay 2m",
@@ -1022,7 +1025,18 @@ def run_make_figures(root: str | None = None) -> dict:
     if robustness_path.exists():
         robust = pd.read_parquet(robustness_path)
         if not robust.empty and {"label", "spec", "mean_annualized"}.issubset(robust.columns):
-            keep_specs = ["all", "nonmicrocap", "liquid_price5", "patent_active", "high_rd", "industry_neutral", "delay_1m", "delay_2m"]
+            keep_specs = [
+                "all",
+                "nonmicrocap",
+                "mega_cap_excluded",
+                "liquid_price5",
+                "patent_active",
+                "top_patent_stock_excluded",
+                "high_rd",
+                "industry_neutral",
+                "delay_1m",
+                "delay_2m",
+            ]
             use = robust[robust["spec"].isin(keep_specs)].copy()
             if not use.empty:
                 order = use.groupby("label")["mean_annualized"].mean().sort_values().index
@@ -1031,11 +1045,11 @@ def run_make_figures(root: str | None = None) -> dict:
                 values = pivot.to_numpy(dtype=float)
                 vmax = float(np.nanmax(np.abs(values))) if np.isfinite(values).any() else 0.05
                 vmax = max(0.05, min(0.30, vmax))
-                fig, ax = plt.subplots(figsize=(11.0, 5.5), constrained_layout=True)
+                fig, ax = plt.subplots(figsize=(12.8, 5.7), constrained_layout=True)
                 im = ax.imshow(values, aspect="auto", cmap="RdYlGn", vmin=-vmax, vmax=vmax)
                 ax.set_title("Robustness of Patent-Signal High-minus-Low Returns")
                 ax.set_xticks(range(len(pivot.columns)))
-                ax.set_xticklabels([_pretty_label(c) for c in pivot.columns], rotation=24, ha="right")
+                ax.set_xticklabels([_pretty_label(c) for c in pivot.columns], rotation=28, ha="right")
                 ax.set_yticks(range(len(pivot.index)))
                 ax.set_yticklabels(pivot.index)
                 for i in range(pivot.shape[0]):

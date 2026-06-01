@@ -38,6 +38,7 @@ def _load_panel(paths) -> pd.DataFrame:
         "price",
         "mthvol",
         "patent_stock_count",
+        "patent_stock_value",
         "rd_to_assets",
         "siccd",
     ]:
@@ -102,12 +103,26 @@ def _industry_neutral_signal(panel: pd.DataFrame, signal: str) -> pd.Series:
     return panel.groupby(["month", "sic2"], group_keys=False)[signal].transform(neutralize)
 
 
+def _exclude_top_monthly(panel: pd.DataFrame, column: str, top_share: float = 0.01) -> pd.DataFrame:
+    values = pd.to_numeric(panel[column], errors="coerce").fillna(0.0)
+
+    def keep_not_top(group: pd.Series) -> pd.Series:
+        if group.notna().sum() < 100:
+            return pd.Series(True, index=group.index)
+        pct_rank = group.rank(method="first", pct=True)
+        return pct_rank <= 1.0 - top_share
+
+    mask = values.groupby(panel["month"], group_keys=False).transform(keep_not_top).fillna(True)
+    return panel[mask.astype(bool)]
+
+
 def _signal_variants(panel: pd.DataFrame, signal: str) -> dict[str, pd.DataFrame]:
     variants: dict[str, pd.DataFrame] = {"all": panel}
     if "me" in panel:
         me_cut = panel.groupby("month")["me"].transform(lambda x: x.quantile(0.20))
         mask = (pd.to_numeric(panel["me"], errors="coerce") >= pd.to_numeric(me_cut, errors="coerce")).fillna(False)
         variants["nonmicrocap"] = panel[mask]
+        variants["mega_cap_excluded"] = _exclude_top_monthly(panel, "me")
     if "dollar_volume" in panel:
         dv_cut = panel.groupby("month")["dollar_volume"].transform(lambda x: x.quantile(0.50))
         price_ok = (pd.to_numeric(panel["price"], errors="coerce").abs() >= 5).fillna(False) if "price" in panel else pd.Series(True, index=panel.index)
@@ -115,6 +130,9 @@ def _signal_variants(panel: pd.DataFrame, signal: str) -> dict[str, pd.DataFrame
         variants["liquid_price5"] = panel[mask]
     if "patent_stock_count" in panel:
         variants["patent_active"] = panel[pd.to_numeric(panel["patent_stock_count"], errors="coerce").fillna(0) > 0]
+        variants["top_patent_stock_excluded"] = _exclude_top_monthly(panel, "patent_stock_count")
+    if "patent_stock_value" in panel:
+        variants["top_patent_value_excluded"] = _exclude_top_monthly(panel, "patent_stock_value")
     if "rd_to_assets" in panel:
         rd_cut = panel.groupby("month")["rd_to_assets"].transform(lambda x: x.quantile(0.50))
         mask = (pd.to_numeric(panel["rd_to_assets"], errors="coerce") >= pd.to_numeric(rd_cut, errors="coerce")).fillna(False)

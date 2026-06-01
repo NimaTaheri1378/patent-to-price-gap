@@ -153,12 +153,36 @@ def _robustness_card(paths, include_js: bool) -> str:
     robust = _read_table(paths, "robustness_summary")
     if robust.empty or not {"label", "spec", "mean_annualized"}.issubset(robust.columns):
         return _empty_card("Robustness Heatmap", "No robustness summary table found.")
-    specs = ["all", "nonmicrocap", "liquid_price5", "patent_active", "high_rd", "industry_neutral", "delay_1m", "delay_2m"]
+    specs = [
+        "all",
+        "nonmicrocap",
+        "mega_cap_excluded",
+        "liquid_price5",
+        "patent_active",
+        "top_patent_stock_excluded",
+        "high_rd",
+        "industry_neutral",
+        "delay_1m",
+        "delay_2m",
+    ]
+    spec_labels = {
+        "all": "All",
+        "nonmicrocap": "Ex micro",
+        "mega_cap_excluded": "Ex mega",
+        "liquid_price5": "Liquid",
+        "patent_active": "Patent-active",
+        "top_patent_stock_excluded": "Ex top patent",
+        "high_rd": "High R&D",
+        "industry_neutral": "Ind-neutral",
+        "delay_1m": "Delay 1m",
+        "delay_2m": "Delay 2m",
+    }
     use = robust[robust["spec"].isin(specs)].copy()
     pivot = use.pivot_table(index="label", columns="spec", values="mean_annualized", aggfunc="mean")
     pivot = pivot[[c for c in specs if c in pivot.columns]]
-    fig = go.Figure(go.Heatmap(z=pivot.to_numpy(dtype=float), x=[c.replace("_", " ") for c in pivot.columns], y=pivot.index, colorscale="RdYlGn", zmid=0, colorbar_title="Annualized"))
-    fig.update_layout(title="Robustness by Sample and Timing Screen", height=430, margin=dict(l=170, r=30, t=55, b=90))
+    fig = go.Figure(go.Heatmap(z=pivot.to_numpy(dtype=float), x=[spec_labels.get(c, c.replace("_", " ")) for c in pivot.columns], y=pivot.index, colorscale="RdYlGn", zmid=0, colorbar_title="Annualized"))
+    fig.update_layout(title="Robustness by Sample and Timing Screen", height=430, margin=dict(l=170, r=30, t=55, b=95))
+    fig.update_xaxes(tickangle=-28)
     return f'<section class="card"><h2>Robustness Heatmap</h2>{_fig_html(fig, include_js, "ptpg-robustness-heatmap")}</section>'
 
 
