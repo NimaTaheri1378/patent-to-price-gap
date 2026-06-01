@@ -8,6 +8,13 @@ CPUS="${PTPG_CPUS:-4}"
 MEM="${PTPG_MEM:-24G}"
 RUN_ID="${PTPG_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)}"
 
+JOB_STATE="$(squeue -h -j "${JOB_ID}" -o "%T" 2>/dev/null | head -n 1 || true)"
+if [[ "${JOB_STATE}" != "RUNNING" ]]; then
+  echo "Refusing to run: SLURM job ${JOB_ID} is not RUNNING (state='${JOB_STATE:-missing}')." >&2
+  echo "Start or restore the requested compute allocation before launching pipeline stages." >&2
+  exit 1
+fi
+
 mkdir -p "${PROJECT_ROOT}/logs/${RUN_ID}"
 cd "${PROJECT_ROOT}"
 
