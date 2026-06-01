@@ -1,0 +1,30 @@
+{
+  "block_length": 6,
+  "command": "statistical-validation",
+  "created_utc": "2026-06-01T04:11:21+00:00",
+  "git_sha": null,
+  "min_month_obs": 40,
+  "n_bootstrap": 1000,
+  "n_placebo": 200,
+  "outputs": {
+    "bootstrap_signal_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/bootstrap_signal_summary.parquet",
+    "model_comparison": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/model_comparison.parquet",
+    "placebo_signal_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/placebo_signal_summary.parquet",
+    "subperiod_signal_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/subperiod_signal_summary.parquet",
+    "walk_forward_calibration": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/walk_forward_calibration.parquet"
+  },
+  "panel_rows": 765936,
+  "pid": 1478806,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "quantiles": 10,
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "rows": {
+    "bootstrap_signal_summary": 8,
+    "model_comparison": 2,
+    "placebo_signal_summary": 8,
+    "subperiod_signal_summary": 15,
+    "walk_forward_calibration": 20
+  },
+  "status": "ok"
+}

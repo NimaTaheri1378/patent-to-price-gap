@@ -22,6 +22,13 @@ Headline diagnostics:
 - LightGBM rank IC is 0.1099 and the tabular GPU model rank IC is 0.1202; both OOS R2 values remain negative.
 - The evaluated patent-set portfolio has negative factor-adjusted alpha, roughly -3.1% to -4.1% annualized across CAPM/FF specifications.
 - Strict annual walk-forward validation now covers 2015-2019. Elastic Net has mean monthly rank IC 0.0068 and an economically flat high-minus-low return. Optuna-selected LightGBM has pooled rank IC 0.0483 and a 9.68% annualized high-minus-low return, but its mean monthly rank IC is -0.0103 and OOS R2 remains negative.
+- Robustness diagnostics cover 32 signal-specification cells and 3,024 signal-month cells. Self novelty and obsolescence hazard are positive in the all-stock, nonmicrocap, liquid-price, and delayed specifications, but the effects disappear after within-industry neutralization and among patent-active firms.
+- The WRDS innovation signal is consistently negative across the main robustness screens: -5.6% annualized in all stocks, -4.9% excluding microcaps, -4.2% in the liquid price-at-least-5 screen, and nearly zero after industry neutralization.
+- Capacity diagnostics split signals into monthly dollar-volume terciles. The walk-forward LightGBM spread is strongest in low-liquidity stocks at 14.6% annualized, while self novelty and obsolescence hazard are small and positive only in the low- and high-liquidity buckets.
+- Block-bootstrap inference confirms the conservative interpretation: semantic high-minus-low spreads are positive but their 5%-95% bootstrap intervals include zero, while the WRDS innovation signal and WRDS patent-value proxy are reliably negative.
+- Month-shuffled placebos put the negative WRDS innovation signal well outside the placebo range. Semantic signals are positive relative to placebo means, but their empirical placebo p-values remain too large for a strong anomaly claim.
+- Walk-forward model comparison is mixed. Elastic Net has a higher mean monthly rank IC than LightGBM by 0.0171, HAC t-statistic 1.22, while LightGBM has a higher annualized high-minus-low return by 10.2 percentage points, HAC t-statistic 1.56 in the opposite direction.
+- Walk-forward calibration is not monotonic enough for a clean pricing claim. LightGBM's top prediction decile has the highest realized return, about 14.0% annualized, but middle deciles are noisy; Elastic Net is flatter.
 
 Interpretation: the semantic layer is empirically useful for cross-sectional ranking, and the grant-event layer remains promising. The monthly portfolio evidence is still not strong enough to claim a tradable patent underreaction anomaly.
 
@@ -33,12 +40,24 @@ The proposal-grade enrichment/modeling path now includes:
 - a GPU patent-set encoder over active patent portfolios,
 - strict annual walk-forward Elastic Net and Optuna-LightGBM horse races,
 - IBES attention controls and VIX state interactions,
-- factor-alpha, transaction-cost, state-dependent, event-heterogeneity, and Fama-MacBeth horse-race diagnostics,
+- factor-alpha, transaction-cost, state-dependent, event-heterogeneity, robustness, capacity, bootstrap, placebo, calibration, and Fama-MacBeth horse-race diagnostics,
 - expanded static figure pack.
 
 ![Strict walk-forward rank IC](figures/walk_forward_rank_ic.png)
 
 ![Strict walk-forward cumulative return](figures/walk_forward_cumulative.png)
+
+![Robustness summary](figures/robustness_summary.png)
+
+![Capacity by liquidity](figures/capacity_by_liquidity.png)
+
+![Block-bootstrap signal inference](figures/bootstrap_signal_inference.png)
+
+![Month-shuffled placebo summary](figures/placebo_signal_summary.png)
+
+![Walk-forward model comparison](figures/model_comparison.png)
+
+![Walk-forward calibration](figures/walk_forward_calibration.png)
 
 ![Signal rank IC](figures/signal_rank_ic.png)
 

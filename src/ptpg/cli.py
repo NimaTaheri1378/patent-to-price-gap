@@ -21,6 +21,8 @@ from .technology_features import run_build_technology_features
 from .evaluation import run_evaluate_portfolios
 from .empirical_extensions import run_empirical_extensions
 from .walk_forward import run_walk_forward_models
+from .robustness import run_robustness_diagnostics
+from .statistical_validation import run_statistical_validation
 from .odp_download import run_download_odp_product
 from .viz.figures import run_make_figures
 
@@ -114,6 +116,13 @@ def main() -> None:
     walk.add_argument("--min-train-months", type=int, default=36)
     walk.add_argument("--models", default="elastic_net,lightgbm")
     walk.add_argument("--cpu-threads", type=int, default=8)
+    sub.add_parser("robustness-diagnostics", parents=[root_parent], help="Run microcap, liquidity, delay, industry-neutral, and capacity diagnostics")
+    stats = sub.add_parser("statistical-validation", parents=[root_parent], help="Run bootstrap, subperiod, placebo, model-comparison, and calibration diagnostics")
+    stats.add_argument("--block-length", type=int, default=6)
+    stats.add_argument("--n-bootstrap", type=int, default=1000)
+    stats.add_argument("--n-placebo", type=int, default=200)
+    stats.add_argument("--min-month-obs", type=int, default=40)
+    stats.add_argument("--quantiles", type=int, default=10)
     sub.add_parser("make-figures", parents=[root_parent], help="Generate static figure pack")
 
     sub.add_parser("public-check", parents=[root_parent], help="Scan tracked-size text files for likely secrets")
@@ -187,6 +196,19 @@ def main() -> None:
     elif args.cmd == "walk-forward-models":
         models = [x.strip() for x in args.models.split(",") if x.strip()]
         _print(run_walk_forward_models(root, optuna_trials=args.optuna_trials, min_train_months=args.min_train_months, models=models, cpu_threads=args.cpu_threads))
+    elif args.cmd == "robustness-diagnostics":
+        _print(run_robustness_diagnostics(root))
+    elif args.cmd == "statistical-validation":
+        _print(
+            run_statistical_validation(
+                root,
+                block_length=args.block_length,
+                n_bootstrap=args.n_bootstrap,
+                n_placebo=args.n_placebo,
+                min_month_obs=args.min_month_obs,
+                quantiles=args.quantiles,
+            )
+        )
     elif args.cmd == "make-figures":
         _print(run_make_figures(root))
     elif args.cmd == "public-check":

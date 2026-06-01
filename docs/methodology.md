@@ -21,8 +21,8 @@ The strict walk-forward stage predicts each target year using only earlier infor
 
 ## Empirical Extensions
 
-The robustness layer now reports signal-by-signal monthly rank IC, high-minus-low portfolio returns, factor alphas by signal, Fama-MacBeth horse races with z-scored point-in-time predictors, state-dependent sorts, and grant-event heterogeneity. The event heterogeneity tests form terciles within grant month and summarize high-minus-low post-grant returns with HAC time-series inference over calendar months.
+The robustness and validation layers now report signal-by-signal monthly rank IC, high-minus-low portfolio returns, factor alphas by signal, Fama-MacBeth horse races with z-scored point-in-time predictors, state-dependent sorts, grant-event heterogeneity, sample screens, signal delays, industry-neutral sorts, liquidity-capacity splits, block-bootstrap confidence intervals, month-shuffled placebo sorts, walk-forward model-comparison differences, and prediction-decile calibration. The event heterogeneity tests form terciles within grant month and summarize high-minus-low post-grant returns with HAC time-series inference over calendar months.
 
 ## Evaluation
 
-The evaluation stack reports rank IC, OOS R2, decile monotonicity, factor-adjusted alpha, turnover, transaction-cost sensitivity, event drift, robustness by sample and controls, and visual diagnostics. Random cross-validation is not used.
+The evaluation stack reports rank IC, OOS R2, decile monotonicity, factor-adjusted alpha, turnover, transaction-cost sensitivity, event drift, robustness by sample and controls, capacity by dollar-volume tercile, bootstrap uncertainty, placebo fit, calibration, and visual diagnostics. Random cross-validation is not used.

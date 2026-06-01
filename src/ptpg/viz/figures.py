@@ -31,8 +31,23 @@ def _pretty_label(value: str) -> str:
         "ret_5d": "5 trading days",
         "ret_20d": "20 trading days",
         "ret_60d": "60 trading days",
+        "all": "All",
+        "nonmicrocap": "Nonmicrocap",
+        "liquid_price5": "Liquid, price >= 5",
+        "high_rd": "High R&D",
+        "patent_active": "Patent-active",
+        "industry_neutral": "Industry neutral",
+        "delay_1m": "Delay 1m",
+        "delay_2m": "Delay 2m",
+        "monthly_rank_ic": "Rank IC",
+        "high_low_return": "High-minus-low",
     }
     return labels.get(value, value.replace("_", " "))
+
+
+def _model_label(value: str) -> str:
+    labels = {"elastic_net": "Elastic Net", "lightgbm": "LightGBM"}
+    return labels.get(str(value), str(value).replace("_", " ").title())
 
 
 def _save_all(fig, fig_dir, stem: str, outputs: list[str]) -> None:
@@ -240,7 +255,7 @@ def run_make_figures(root: str | None = None) -> dict:
             use = walk_summary.sort_values("mean_monthly_rank_ic").copy()
             fig, ax = plt.subplots(figsize=(7.4, 4.2), constrained_layout=True)
             colors = np.where(use["mean_monthly_rank_ic"] >= 0, "#2f6f5e", "#b35c44")
-            ax.barh(use["model"].str.replace("_", " ", regex=False).str.title(), use["mean_monthly_rank_ic"], color=colors)
+            ax.barh(use["model"].map(_model_label), use["mean_monthly_rank_ic"], color=colors)
             ax.axvline(0, color="black", lw=0.8)
             ax.set_title("Strict Walk-Forward Model Rank IC")
             ax.set_xlabel("Mean monthly Spearman IC")
@@ -265,13 +280,155 @@ def run_make_figures(root: str | None = None) -> dict:
             fig, ax = plt.subplots(figsize=(8.2, 4.6), constrained_layout=True)
             palette = {"elastic_net": "#26547c", "lightgbm": "#06a77d"}
             for model, g in walk_deciles.assign(month=pd.to_datetime(walk_deciles["month"])).groupby("model"):
-                ax.plot(g["month"], g["cum_high_low"], label=model.replace("_", " ").title(), lw=2, color=palette.get(model, None))
+                ax.plot(g["month"], g["cum_high_low"], label=_model_label(model), lw=2, color=palette.get(model, None))
             ax.axhline(0, color="black", lw=0.8)
             ax.set_title("Strict Walk-Forward Cumulative High-minus-Low Return")
             ax.set_ylabel("Cumulative excess return")
             ax.set_xlabel("")
             ax.legend(frameon=False, loc="best")
             _save_all(fig, fig_dir, "walk_forward_cumulative", outputs)
+            plt.close(fig)
+
+    robustness_path = paths.outputs / "tables" / "robustness_summary.parquet"
+    if robustness_path.exists():
+        robust = pd.read_parquet(robustness_path)
+        if not robust.empty and {"label", "spec", "mean_annualized"}.issubset(robust.columns):
+            keep_specs = ["all", "nonmicrocap", "liquid_price5", "patent_active", "high_rd", "industry_neutral", "delay_1m", "delay_2m"]
+            use = robust[robust["spec"].isin(keep_specs)].copy()
+            if not use.empty:
+                order = use.groupby("label")["mean_annualized"].mean().sort_values().index
+                pivot = use.pivot_table(index="label", columns="spec", values="mean_annualized", aggfunc="mean").reindex(order)
+                pivot = pivot[[c for c in keep_specs if c in pivot.columns]]
+                values = pivot.to_numpy(dtype=float)
+                vmax = float(np.nanmax(np.abs(values))) if np.isfinite(values).any() else 0.05
+                vmax = max(0.05, min(0.30, vmax))
+                fig, ax = plt.subplots(figsize=(11.0, 5.5), constrained_layout=True)
+                im = ax.imshow(values, aspect="auto", cmap="RdYlGn", vmin=-vmax, vmax=vmax)
+                ax.set_title("Robustness of Patent-Signal High-minus-Low Returns")
+                ax.set_xticks(range(len(pivot.columns)))
+                ax.set_xticklabels([_pretty_label(c) for c in pivot.columns], rotation=24, ha="right")
+                ax.set_yticks(range(len(pivot.index)))
+                ax.set_yticklabels(pivot.index)
+                for i in range(pivot.shape[0]):
+                    for j in range(pivot.shape[1]):
+                        val = pivot.iat[i, j]
+                        if pd.notna(val):
+                            color = "white" if abs(float(val)) > 0.65 * vmax else "black"
+                            ax.text(j, i, f"{val:.2f}", ha="center", va="center", fontsize=7, color=color)
+                cbar = fig.colorbar(im, ax=ax)
+                cbar.set_label("Annualized high-minus-low return")
+                _save_all(fig, fig_dir, "robustness_summary", outputs)
+                plt.close(fig)
+
+    capacity_path = paths.outputs / "tables" / "capacity_summary.parquet"
+    if capacity_path.exists():
+        capacity = pd.read_parquet(capacity_path)
+        if not capacity.empty and {"label", "liquidity_bucket", "mean_annualized"}.issubset(capacity.columns):
+            order = ["low", "mid", "high"]
+            pivot = capacity.pivot_table(index="label", columns="liquidity_bucket", values="mean_annualized", aggfunc="mean")
+            pivot = pivot[[c for c in order if c in pivot.columns]]
+            fig, ax = plt.subplots(figsize=(7.8, 4.8), constrained_layout=True)
+            x = np.arange(len(pivot.index))
+            width = 0.22
+            colors = {"low": "#b35c44", "mid": "#7f8c8d", "high": "#2f6f5e"}
+            for idx, col in enumerate(pivot.columns):
+                ax.bar(x + (idx - (len(pivot.columns) - 1) / 2) * width, pivot[col], width=width, label=col.title(), color=colors.get(col, None))
+            ax.axhline(0, color="black", lw=0.8)
+            ax.set_title("Capacity Check by Liquidity Bucket")
+            ax.set_ylabel("Annualized high-minus-low return")
+            ax.set_xticks(x)
+            ax.set_xticklabels(pivot.index, rotation=15, ha="right")
+            ax.legend(frameon=False, ncol=len(pivot.columns), loc="best")
+            _save_all(fig, fig_dir, "capacity_by_liquidity", outputs)
+            plt.close(fig)
+
+    bootstrap_path = paths.outputs / "tables" / "bootstrap_signal_summary.parquet"
+    if bootstrap_path.exists():
+        bootstrap = pd.read_parquet(bootstrap_path)
+        if not bootstrap.empty and {"label", "observed_annualized", "ci5_annualized", "ci95_annualized"}.issubset(bootstrap.columns):
+            use = bootstrap[bootstrap.get("n_months", pd.Series(999, index=bootstrap.index)) >= 36].copy()
+            use = use.sort_values("observed_annualized")
+            x = use["observed_annualized"].astype(float).to_numpy()
+            if len(use):
+                lower = x - use["ci5_annualized"].astype(float).to_numpy()
+                upper = use["ci95_annualized"].astype(float).to_numpy() - x
+                fig, ax = plt.subplots(figsize=(8.4, 5.2), constrained_layout=True)
+                colors = np.where(x >= 0, "#2f6f5e", "#b35c44")
+                ax.barh(use["label"], x, color=colors, alpha=0.8)
+                ax.errorbar(x, np.arange(len(use)), xerr=np.vstack([lower, upper]), fmt="none", ecolor="#222222", elinewidth=1, capsize=3)
+                ax.axvline(0, color="black", lw=0.8)
+                ax.set_title("Block-Bootstrap Signal Return Inference")
+                ax.set_xlabel("Annualized high-minus-low return")
+                _save_all(fig, fig_dir, "bootstrap_signal_inference", outputs)
+                plt.close(fig)
+
+    placebo_path = paths.outputs / "tables" / "placebo_signal_summary.parquet"
+    if placebo_path.exists():
+        placebo = pd.read_parquet(placebo_path)
+        if not placebo.empty and {"label", "observed_annualized", "placebo_ci5_annualized", "placebo_ci95_annualized"}.issubset(placebo.columns):
+            use = placebo[placebo.get("n_months", pd.Series(999, index=placebo.index)) >= 36].copy()
+            use = use.sort_values("observed_annualized")
+            y = np.arange(len(use))
+            if len(use):
+                observed = use["observed_annualized"].astype(float).to_numpy()
+                placebo_mid = use["placebo_mean_annualized"].astype(float).to_numpy()
+                lower = placebo_mid - use["placebo_ci5_annualized"].astype(float).to_numpy()
+                upper = use["placebo_ci95_annualized"].astype(float).to_numpy() - placebo_mid
+                fig, ax = plt.subplots(figsize=(8.4, 5.2), constrained_layout=True)
+                ax.errorbar(placebo_mid, y, xerr=np.vstack([lower, upper]), fmt="o", color="#7f8c8d", ecolor="#7f8c8d", capsize=3, label="Placebo 5-95%")
+                ax.scatter(observed, y, color="#26547c", s=34, label="Observed")
+                ax.axvline(0, color="black", lw=0.8)
+                ax.set_yticks(y)
+                ax.set_yticklabels(use["label"])
+                ax.set_title("Observed Signal Returns versus Month-Shuffled Placebos")
+                ax.set_xlabel("Annualized high-minus-low return")
+                ax.legend(frameon=False, loc="best")
+                _save_all(fig, fig_dir, "placebo_signal_summary", outputs)
+                plt.close(fig)
+
+    model_comparison_path = paths.outputs / "tables" / "model_comparison.parquet"
+    if model_comparison_path.exists():
+        comp = pd.read_parquet(model_comparison_path)
+        if not comp.empty and {"metric", "model_a", "model_b", "mean_difference"}.issubset(comp.columns):
+            use = comp.copy()
+            use["plot_value"] = np.where(use["annualized_difference"].notna(), use["annualized_difference"], use["mean_difference"])
+            use["plot_label"] = use["metric"].map(_pretty_label) + ": " + use["model_a"].map(_model_label) + " - " + use["model_b"].map(_model_label)
+            use = use.sort_values("plot_value")
+            fig, ax = plt.subplots(figsize=(8.4, 3.8), constrained_layout=True)
+            colors = np.where(use["plot_value"] >= 0, "#2f6f5e", "#b35c44")
+            ax.barh(use["plot_label"], use["plot_value"], color=colors)
+            ax.axvline(0, color="black", lw=0.8)
+            ax.set_title("Walk-Forward Model Comparison")
+            ax.set_xlabel("Difference, rank IC points or annualized return")
+            if "tstat_hac" in use.columns:
+                xmin, xmax = ax.get_xlim()
+                span = xmax - xmin if xmax > xmin else 1.0
+                ax.set_xlim(xmin - 0.12 * span, xmax + 0.12 * span)
+                xmin, xmax = ax.get_xlim()
+                span = xmax - xmin
+                for y, row in enumerate(use.itertuples(index=False)):
+                    val = float(row.plot_value)
+                    tstat = getattr(row, "tstat_hac", np.nan)
+                    if pd.notna(tstat):
+                        ax.text(val + (0.02 * span if val >= 0 else -0.02 * span), y, f"t={tstat:.2f}", va="center", ha="left" if val >= 0 else "right", fontsize=8)
+            _save_all(fig, fig_dir, "model_comparison", outputs)
+            plt.close(fig)
+
+    calibration_path = paths.outputs / "tables" / "walk_forward_calibration.parquet"
+    if calibration_path.exists():
+        calibration = pd.read_parquet(calibration_path)
+        if not calibration.empty and {"model", "decile", "mean_realized"}.issubset(calibration.columns):
+            fig, ax = plt.subplots(figsize=(7.8, 4.6), constrained_layout=True)
+            palette = {"elastic_net": "#26547c", "lightgbm": "#06a77d"}
+            for model, g in calibration.sort_values("decile").groupby("model"):
+                ax.plot(g["decile"], g["mean_realized"] * 12, marker="o", lw=2, label=_model_label(model), color=palette.get(model))
+            ax.axhline(0, color="black", lw=0.8)
+            ax.set_title("Walk-Forward Realized Return by Prediction Decile")
+            ax.set_xlabel("Prediction decile")
+            ax.set_ylabel("Annualized realized excess return")
+            ax.set_xticks(sorted(calibration["decile"].dropna().unique()))
+            ax.legend(frameon=False, loc="best")
+            _save_all(fig, fig_dir, "walk_forward_calibration", outputs)
             plt.close(fig)
 
     emb_path = paths.processed / "patent_embeddings.parquet"
