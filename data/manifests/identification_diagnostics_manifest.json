@@ -1,0 +1,34 @@
+{
+  "command": "identification-diagnostics",
+  "created_utc": "2026-06-01T05:13:59+00:00",
+  "event_rows": 148528,
+  "git_sha": null,
+  "linked_patent_rows": 1469749,
+  "min_month_obs": 40,
+  "outputs": {
+    "event_pretrend_returns": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/event_pretrend_returns.parquet",
+    "event_pretrend_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/event_pretrend_summary.parquet",
+    "identification_feasibility": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/identification_feasibility.parquet",
+    "queue_event_sorts": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/queue_event_sorts.parquet",
+    "queue_event_sorts_monthly": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/queue_event_sorts_monthly.parquet",
+    "queue_first_stage": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/queue_first_stage.parquet",
+    "queue_pendency_cells": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/queue_pendency_cells.parquet"
+  },
+  "pid": 1481716,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "publication_candidate_columns": [],
+  "publication_date_available": false,
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "queue_cell_count": 291,
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "rows": {
+    "event_pretrend_returns": 148528,
+    "event_pretrend_summary": 9,
+    "identification_feasibility": 3,
+    "queue_event_sorts": 9,
+    "queue_event_sorts_monthly": 972,
+    "queue_first_stage": 1,
+    "queue_pendency_cells": 291
+  },
+  "status": "ok"
+}

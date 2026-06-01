@@ -31,6 +31,15 @@ def _pretty_label(value: str) -> str:
         "ret_5d": "5 trading days",
         "ret_20d": "20 trading days",
         "ret_60d": "60 trading days",
+        "5d": "5 trading days",
+        "20d": "20 trading days",
+        "60d": "60 trading days",
+        "queue_pendency_lfo_days": "Queue pendency",
+        "pendency_residual_days": "Pendency residual",
+        "pendency_days": "Own pendency",
+        "pre": "Pre-event",
+        "post": "Post-event",
+        "post_minus_pre": "Post minus pre",
         "all": "All",
         "nonmicrocap": "Nonmicrocap",
         "liquid_price5": "Liquid, price >= 5",
@@ -246,6 +255,59 @@ def run_make_figures(root: str | None = None) -> dict:
                 ax.set_title("Patent Grant Event Heterogeneity")
                 ax.set_xlabel("High-minus-low post-grant return")
                 _save_all(fig, fig_dir, "event_heterogeneity", outputs)
+                plt.close(fig)
+
+    queue_event_path = paths.outputs / "tables" / "queue_event_sorts.parquet"
+    if queue_event_path.exists():
+        queue = pd.read_parquet(queue_event_path)
+        if not queue.empty and {"partition_var", "horizon", "mean_high_low"}.issubset(queue.columns):
+            use = queue[queue["horizon"].astype(str).isin(["ret_20d", "ret_60d"])].copy()
+            if not use.empty:
+                use["plot_label"] = use["partition_var"].map(_pretty_label) + " / " + use["horizon"].map(_pretty_label)
+                use = use.sort_values("mean_high_low")
+                fig, ax = plt.subplots(figsize=(8.2, 4.6), constrained_layout=True)
+                colors = np.where(use["mean_high_low"] >= 0, "#2f6f5e", "#b35c44")
+                ax.barh(use["plot_label"], use["mean_high_low"], color=colors)
+                ax.axvline(0, color="black", lw=0.8)
+                ax.set_title("Queue-Timing Event Sorts")
+                ax.set_xlabel("High-minus-low post-grant return")
+                if "tstat_hac" in use.columns:
+                    xmin, xmax = ax.get_xlim()
+                    span = xmax - xmin if xmax > xmin else 1.0
+                    ax.set_xlim(xmin - 0.14 * span, xmax + 0.14 * span)
+                    xmin, xmax = ax.get_xlim()
+                    span = xmax - xmin
+                    for y, row in enumerate(use.itertuples(index=False)):
+                        val = float(row.mean_high_low)
+                        tstat = getattr(row, "tstat_hac", np.nan)
+                        if pd.notna(tstat):
+                            ax.text(val + (0.018 * span if val >= 0 else -0.018 * span), y, f"t={tstat:.2f}", va="center", ha="left" if val >= 0 else "right", fontsize=8)
+                _save_all(fig, fig_dir, "queue_timing_event_sorts", outputs)
+                plt.close(fig)
+
+    pretrend_path = paths.outputs / "tables" / "event_pretrend_summary.parquet"
+    if pretrend_path.exists():
+        pretrend = pd.read_parquet(pretrend_path)
+        if not pretrend.empty and {"horizon", "window", "mean_return"}.issubset(pretrend.columns):
+            keep_windows = ["pre", "post", "post_minus_pre"]
+            use = pretrend[pretrend["window"].isin(keep_windows)].copy()
+            if not use.empty:
+                order = ["5d", "20d", "60d"]
+                pivot = use.pivot_table(index="horizon", columns="window", values="mean_return", aggfunc="mean").reindex(order)
+                pivot = pivot[[c for c in keep_windows if c in pivot.columns]]
+                x = np.arange(len(pivot.index))
+                width = 0.24
+                colors = {"pre": "#7f8c8d", "post": "#2f6f5e", "post_minus_pre": "#b35c44"}
+                fig, ax = plt.subplots(figsize=(7.8, 4.7), constrained_layout=True)
+                for idx, col in enumerate(pivot.columns):
+                    ax.bar(x + (idx - (len(pivot.columns) - 1) / 2) * width, pivot[col], width=width, label=_pretty_label(col), color=colors.get(col))
+                ax.axhline(0, color="black", lw=0.8)
+                ax.set_title("Patent Grant Event Pre-Trend Placebo")
+                ax.set_ylabel("Mean return around grant event")
+                ax.set_xticks(x)
+                ax.set_xticklabels([_pretty_label(h) for h in pivot.index])
+                ax.legend(frameon=False, loc="best")
+                _save_all(fig, fig_dir, "event_pretrend_placebo", outputs)
                 plt.close(fig)
 
     walk_summary_path = paths.outputs / "tables" / "walk_forward_summary.parquet"

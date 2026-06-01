@@ -10,6 +10,8 @@ The WRDS schema audit on 2026-05-31 found that the available `wrdsapps_patents` 
 
 The current public-safe output uses only point-in-time patent fields for predictors. Forward citations are treated as ex-post diagnostics only and are not used in the predictive signal.
 
+The WRDS grant and application dates support patent-pendency and queue-timing diagnostics. The current audited inputs do not expose a publication-date field, so publication-stage tests are recorded as infeasible in the identification manifest rather than approximated with grant timing.
+
 Raw WRDS data, Parquet extracts, model checkpoints, credentials, and logs remain on scratch storage and are not part of the public repository.
 
 ## External Patent Enrichment

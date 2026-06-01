@@ -17,7 +17,8 @@ flowchart TD
     F --> H["Patent-set encoder"]
     G --> I["Backtests and factor alpha"]
     H --> I
-    I --> J["Figure pack, dashboard, and docs"]
+    I --> J["Identification diagnostics"]
+    J --> K["Figure pack, dashboard, and docs"]
 ```
 
 ## Current Empirical Boundary

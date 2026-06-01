@@ -124,6 +124,8 @@ def main() -> None:
     stats.add_argument("--n-placebo", type=int, default=200)
     stats.add_argument("--min-month-obs", type=int, default=40)
     stats.add_argument("--quantiles", type=int, default=10)
+    ident = sub.add_parser("identification-diagnostics", parents=[root_parent], help="Run queue-timing and event pre-trend identification diagnostics")
+    ident.add_argument("--min-month-obs", type=int, default=40)
     interp = sub.add_parser("model-interpretability", parents=[root_parent], help="Train LightGBM and export TreeSHAP-style feature attribution diagnostics")
     interp.add_argument("--max-train-rows", type=int, default=300_000)
     interp.add_argument("--max-explain-rows", type=int, default=50_000)
@@ -215,6 +217,10 @@ def main() -> None:
                 quantiles=args.quantiles,
             )
         )
+    elif args.cmd == "identification-diagnostics":
+        from .identification import run_identification_diagnostics
+
+        _print(run_identification_diagnostics(root, min_month_obs=args.min_month_obs))
     elif args.cmd == "model-interpretability":
         _print(
             run_model_interpretability(

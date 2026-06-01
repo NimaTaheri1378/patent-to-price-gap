@@ -30,6 +30,10 @@ Headline diagnostics:
 - Walk-forward model comparison is mixed. Elastic Net has a higher mean monthly rank IC than LightGBM by 0.0171, HAC t-statistic 1.22, while LightGBM has a higher annualized high-minus-low return by 10.2 percentage points, HAC t-statistic 1.56 in the opposite direction.
 - Walk-forward calibration is not monotonic enough for a clean pricing claim. LightGBM's top prediction decile has the highest realized return, about 14.0% annualized, but middle deciles are noisy; Elastic Net is flatter.
 - TreeSHAP-style LightGBM attribution on 50,000 held-out explanation rows shows that VIX, term spread, momentum, credit spread, reversal, value, R&D intensity, size, leverage, and profitability dominate the flexible model. Patent variables and patent-macro interactions contribute, but they are not the main drivers of the LightGBM score in this run.
+- Queue-timing diagnostics are feasible with WRDS grant/application dates. Leave-one-firm-out application queue pendency strongly predicts realized patent pendency, with a standardized first-stage coefficient of 0.2217, t-statistic 318.90, R2 0.0492, and 1,469,437 patents.
+- Queue-sorted grant-event returns do not support a clean positive underreaction mechanism. High-minus-low returns by leave-one-firm-out queue pendency are -0.05% over 5 trading days, -0.04% over 20 trading days, and -0.51% over 60 trading days, with the 60-day HAC t-statistic equal to -2.22.
+- Event pre-trend placebos are important. Mean post-grant returns are positive over 5, 20, and 60 trading days, but matched pre-grant returns are also positive; post-minus-pre differences are small and statistically weak across all three windows.
+- No publication-date field is detected in the WRDS/PatentsView-derived inputs used by the current run, so publication-stage timing tests remain infeasible without another publication-date source.
 
 Interpretation: the semantic layer is empirically useful for cross-sectional ranking, and the grant-event layer remains promising. The monthly portfolio evidence is still not strong enough to claim a tradable patent underreaction anomaly.
 
@@ -43,7 +47,7 @@ The proposal-grade enrichment/modeling path now includes:
 - a GPU patent-set encoder over active patent portfolios,
 - strict annual walk-forward Elastic Net and Optuna-LightGBM horse races,
 - IBES attention controls and VIX state interactions,
-- factor-alpha, transaction-cost, state-dependent, event-heterogeneity, robustness, capacity, bootstrap, placebo, calibration, TreeSHAP-style interpretability, and Fama-MacBeth horse-race diagnostics,
+- factor-alpha, transaction-cost, state-dependent, event-heterogeneity, queue-timing identification, pre-trend placebo, robustness, capacity, bootstrap, placebo, calibration, TreeSHAP-style interpretability, and Fama-MacBeth horse-race diagnostics,
 - expanded static figure pack and interactive dashboard.
 
 ![Strict walk-forward rank IC](figures/walk_forward_rank_ic.png)
@@ -63,6 +67,10 @@ The proposal-grade enrichment/modeling path now includes:
 ![Walk-forward calibration](figures/walk_forward_calibration.png)
 
 ![LightGBM TreeSHAP feature attribution](figures/shap_feature_summary.png)
+
+![Queue-timing event sorts](figures/queue_timing_event_sorts.png)
+
+![Patent grant event pre-trend placebo](figures/event_pretrend_placebo.png)
 
 ![Signal rank IC](figures/signal_rank_ic.png)
 

@@ -21,6 +21,9 @@ SIGNAL_LABELS = {
     "crowding_local": "Local crowding",
     "obsolescence_hazard": "Obsolescence hazard",
     "embedding_grant_value": "Embedding grant value",
+    "queue_pendency_lfo_days": "Queue pendency",
+    "pendency_residual_days": "Pendency residual",
+    "pendency_days": "Own pendency",
 }
 
 
@@ -128,6 +131,61 @@ def _walk_forward_card(paths, include_js: bool) -> str:
     fig.update_layout(title="Walk-Forward Cumulative Returns and Calibration", xaxis_title="Month / decile", yaxis_title="Return", height=430, margin=dict(l=60, r=30, t=55, b=45))
     fig.add_hline(y=0, line_width=1, line_color="#222")
     return f'<section class="card"><h2>Walk-Forward Models</h2>{_fig_html(fig, include_js, "ptpg-walk-forward-models")}</section>'
+
+
+def _queue_timing_card(paths, include_js: bool) -> str:
+    queue = _read_table(paths, "queue_event_sorts")
+    first = _read_table(paths, "queue_first_stage")
+    if queue.empty and first.empty:
+        return _empty_card("Queue Timing", "No queue-timing diagnostics found.")
+    fig = go.Figure()
+    if not queue.empty and {"partition_var", "horizon", "mean_high_low"}.issubset(queue.columns):
+        use = queue[queue["horizon"].astype(str).isin(["ret_20d", "ret_60d"])].copy()
+        if not use.empty:
+            use["label"] = use["partition_var"].map(lambda x: SIGNAL_LABELS.get(str(x), str(x).replace("_", " "))) + " / " + use["horizon"].astype(str).str.replace("ret_", "", regex=False)
+            use = use.sort_values("mean_high_low")
+            fig.add_trace(go.Bar(x=use["mean_high_low"], y=use["label"], orientation="h", marker_color=_bar_colors(use["mean_high_low"]), name="Event sort"))
+    if not first.empty and {"coef", "tstat"}.issubset(first.columns):
+        note = first.iloc[0]
+        fig.add_annotation(
+            text=f"First-stage coef {float(note.coef):.2f}, t={float(note.tstat):.1f}",
+            xref="paper",
+            yref="paper",
+            x=0.02,
+            y=1.12,
+            showarrow=False,
+            align="left",
+            font=dict(size=11, color="#455a64"),
+        )
+    if not fig.data:
+        return _empty_card("Queue Timing", "Queue first-stage table exists, but event-sort rows are unavailable.")
+    fig.update_layout(title="Queue-Timing Event Sorts", xaxis_title="High-minus-low return", yaxis_title="", height=430, margin=dict(l=175, r=30, t=75, b=45))
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Queue Timing</h2>{_fig_html(fig, include_js, "ptpg-queue-timing")}</section>'
+
+
+def _pretrend_card(paths, include_js: bool) -> str:
+    pretrend = _read_table(paths, "event_pretrend_summary")
+    if pretrend.empty or not {"horizon", "window", "mean_return"}.issubset(pretrend.columns):
+        return _empty_card("Event Pre-Trends", "No event pre-trend placebo summary found.")
+    use = pretrend[pretrend["window"].isin(["pre", "post", "post_minus_pre"])].copy()
+    if use.empty:
+        return _empty_card("Event Pre-Trends", "No pre/post event rows available.")
+    labels = {"pre": "Pre-event", "post": "Post-event", "post_minus_pre": "Post minus pre"}
+    colors = {"pre": "#7f8c8d", "post": "#2f6f5e", "post_minus_pre": "#b35c44"}
+    horizon_order = {"5d": 1, "20d": 2, "60d": 3}
+    fig = go.Figure()
+    for window in ["pre", "post", "post_minus_pre"]:
+        g = use[use["window"] == window].copy()
+        g["horizon_order"] = g["horizon"].map(lambda x: horizon_order.get(str(x), 99))
+        g = g.sort_values(["horizon_order", "horizon"])
+        if g.empty:
+            continue
+        fig.add_trace(go.Bar(x=g["horizon"], y=g["mean_return"], name=labels[window], marker_color=colors[window]))
+    fig.update_layout(title="Patent Grant Event Pre-Trend Placebo", xaxis_title="Event window", yaxis_title="Mean return", barmode="group", height=430, margin=dict(l=65, r=30, t=55, b=55))
+    fig.update_xaxes(categoryorder="array", categoryarray=["5d", "20d", "60d"])
+    fig.add_hline(y=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Event Pre-Trends</h2>{_fig_html(fig, include_js, "ptpg-event-pretrends")}</section>'
 
 
 def _read_panel_columns(panel_path: Path, columns: list[str]) -> pd.DataFrame:
@@ -298,6 +356,8 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _bootstrap_placebo_card(paths, include_js=False),
         _robustness_card(paths, include_js=False),
         _walk_forward_card(paths, include_js=False),
+        _queue_timing_card(paths, include_js=False),
+        _pretrend_card(paths, include_js=False),
         _sector_card(paths, include_js=False),
         _subperiod_slider_card(paths, include_js=False),
         _subperiod_table(paths),
