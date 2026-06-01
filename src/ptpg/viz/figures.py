@@ -1005,6 +1005,46 @@ def run_make_figures(root: str | None = None) -> dict:
             _save_all(fig, fig_dir, "capacity_by_liquidity", outputs)
             plt.close(fig)
 
+    capacity_adv_path = paths.outputs / "tables" / "capacity_adv_summary.parquet"
+    if capacity_adv_path.exists():
+        capacity_adv = pd.read_parquet(capacity_adv_path)
+        req = {"label", "adv_bucket", "mean_annualized_high_low", "median_capacity_at_adv_cap", "median_p95_participation_at_aum"}
+        if not capacity_adv.empty and req.issubset(capacity_adv.columns):
+            use = capacity_adv.copy()
+            use["mean_annualized_high_low"] = pd.to_numeric(use["mean_annualized_high_low"], errors="coerce")
+            use["median_capacity_mm"] = pd.to_numeric(use["median_capacity_at_adv_cap"], errors="coerce") / 1_000_000
+            use["median_p95_participation_at_aum"] = pd.to_numeric(use["median_p95_participation_at_aum"], errors="coerce")
+            keep = use.groupby("label")["median_capacity_mm"].median().sort_values(ascending=False).head(5).index
+            use = use[use["label"].isin(keep)].copy()
+            bucket_order = {"low": 0, "mid": 1, "high": 2}
+            use["bucket_order"] = use["adv_bucket"].map(bucket_order).fillna(99)
+            if not use.empty:
+                fig, axes = plt.subplots(1, 2, figsize=(13.2, 5.8), constrained_layout=True)
+                pivot_ret = use.pivot_table(index="label", columns="adv_bucket", values="mean_annualized_high_low", aggfunc="mean")
+                pivot_cap = use.pivot_table(index="label", columns="adv_bucket", values="median_capacity_mm", aggfunc="median")
+                order_cols = [c for c in ["low", "mid", "high"] if c in pivot_cap.columns]
+                order_idx = pivot_cap[order_cols].median(axis=1).sort_values().index
+                pivot_ret = pivot_ret.reindex(order_idx)[order_cols]
+                pivot_cap = pivot_cap.reindex(order_idx)[order_cols]
+                y = np.arange(len(order_idx))
+                width = 0.24
+                colors = {"low": "#b35c44", "mid": "#7f8c8d", "high": "#2f6f5e"}
+                for offset, bucket in zip(np.linspace(width, -width, len(order_cols)), order_cols):
+                    axes[0].barh(y + offset, pivot_ret[bucket], height=width, label=bucket.title(), color=colors.get(bucket))
+                    axes[1].barh(y + offset, pivot_cap[bucket], height=width, label=bucket.title(), color=colors.get(bucket))
+                labels = [_wrap_axis_label(label, width=28) for label in order_idx]
+                for ax in axes:
+                    ax.set_yticks(y)
+                    ax.set_yticklabels(labels)
+                    ax.legend(frameon=False, fontsize=8, loc="best")
+                axes[0].axvline(0, color="black", lw=0.8)
+                axes[0].set_title("Return Spread by ADV Bucket")
+                axes[0].set_xlabel("Annualized high-minus-low return")
+                axes[1].set_title("Capacity by ADV Bucket")
+                axes[1].set_xlabel("Median capacity at 5% ADV cap, $mm")
+                _save_all(fig, fig_dir, "capacity_adv_diagnostics", outputs)
+                plt.close(fig)
+
     bootstrap_path = paths.outputs / "tables" / "bootstrap_signal_summary.parquet"
     if bootstrap_path.exists():
         bootstrap = pd.read_parquet(bootstrap_path)

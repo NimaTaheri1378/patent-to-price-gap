@@ -33,6 +33,7 @@ from .beta_neutral import run_beta_neutral_diagnostics
 from .pricing_errors import run_pricing_error_diagnostics
 from .channel_diagnostics import run_channel_diagnostics
 from .cost_drag import run_cost_drag_diagnostics
+from .capacity_diagnostics import run_capacity_diagnostics
 from .odp_download import run_download_odp_product
 from .viz.figures import run_make_figures
 
@@ -150,6 +151,12 @@ def main() -> None:
     cost_drag.add_argument("--cost-bps", default="5,10,25,50")
     exposure = sub.add_parser("factor-exposure-diagnostics", parents=[root_parent], help="Decompose portfolio returns into factor loadings and alphas")
     exposure.add_argument("--min-months", type=int, default=24)
+    capacity = sub.add_parser("capacity-diagnostics", parents=[root_parent], help="Run ADV-bucket capacity and participation diagnostics")
+    capacity.add_argument("--aum-millions", type=float, default=100.0)
+    capacity.add_argument("--adv-cap", type=float, default=0.05)
+    capacity.add_argument("--quantiles", type=int, default=10)
+    capacity.add_argument("--min-month-obs", type=int, default=100)
+    capacity.add_argument("--min-bucket-obs", type=int, default=50)
     sub.add_parser("robustness-diagnostics", parents=[root_parent], help="Run microcap, liquidity, delay, industry-neutral, and capacity diagnostics")
     stats = sub.add_parser("statistical-validation", parents=[root_parent], help="Run bootstrap, subperiod, placebo, model-comparison, and calibration diagnostics")
     stats.add_argument("--block-length", type=int, default=6)
@@ -275,6 +282,8 @@ def main() -> None:
         _print(run_cost_drag_diagnostics(root, cost_bps=costs))
     elif args.cmd == "factor-exposure-diagnostics":
         _print(run_factor_exposure_diagnostics(root, min_months=args.min_months))
+    elif args.cmd == "capacity-diagnostics":
+        _print(run_capacity_diagnostics(root, aum_millions=args.aum_millions, adv_cap=args.adv_cap, quantiles=args.quantiles, min_month_obs=args.min_month_obs, min_bucket_obs=args.min_bucket_obs))
     elif args.cmd == "robustness-diagnostics":
         _print(run_robustness_diagnostics(root))
     elif args.cmd == "statistical-validation":

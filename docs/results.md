@@ -37,7 +37,7 @@ Headline diagnostics:
 - Beta-neutral diagnostics estimate ex ante rolling market betas for 520,117 firm-months and evaluate 590 strategy-month portfolio observations. The raw LightGBM full-feature high-minus-low spread is 13.61% annualized with HAC t-statistic 2.74, but after market-beta hedging and 10 bps one-way turnover costs it falls to 5.49% with t-statistic 1.10. Semantic-patent LightGBM falls from 12.44% raw to 3.16% net beta-hedged, with t-statistic 0.59. The sign remains positive for LightGBM, but this layer makes clear that beta exposure and turnover explain a material part of the raw portfolio evidence.
 - Robustness diagnostics cover 32 signal-specification cells and 3,024 signal-month cells. Self novelty and obsolescence hazard are positive in the all-stock, nonmicrocap, liquid-price, and delayed specifications, but the effects disappear after within-industry neutralization and among patent-active firms.
 - The WRDS innovation signal is consistently negative across the main robustness screens: -5.6% annualized in all stocks, -4.9% excluding microcaps, -4.2% in the liquid price-at-least-5 screen, and nearly zero after industry neutralization.
-- Capacity diagnostics split signals into monthly dollar-volume terciles. The walk-forward LightGBM spread is strongest in low-liquidity stocks at 14.6% annualized, while self novelty and obsolescence hazard are small and positive only in the low- and high-liquidity buckets.
+- Capacity diagnostics split signals into monthly dollar-volume and ADV buckets. The walk-forward LightGBM spread is concentrated in low-ADV stocks at 13.38% annualized with HAC t-statistic 3.85, but that bucket has only about $0.8 million median capacity at a 5% ADV cap and would require roughly 600% p95 participation for a $100 million reference strategy. High-ADV LightGBM is negative at -2.16% annualized. Semantic patent signals are economically smaller but more scalable in high-ADV names: local crowding, obsolescence hazard, market novelty, self novelty, and embedding grant value earn about 2.5% to 3.1% annualized in high-ADV stocks, with median 5% ADV capacity around $856 million to $906 million and $100 million p95 participation below 0.6%.
 - Block-bootstrap inference confirms the conservative interpretation: semantic high-minus-low spreads are positive but their 5%-95% bootstrap intervals include zero, while the WRDS innovation signal and WRDS patent-value proxy are reliably negative.
 - Month-shuffled placebos put the negative WRDS innovation signal well outside the placebo range. Semantic signals are positive relative to placebo means, but their empirical placebo p-values remain too large for a strong anomaly claim.
 - Walk-forward model comparison is mixed. Elastic Net has a higher mean monthly rank IC than LightGBM by 0.0171, HAC t-statistic 1.22, while LightGBM has a higher annualized high-minus-low return by 10.2 percentage points, HAC t-statistic 1.56 in the opposite direction.
@@ -67,6 +67,7 @@ The proposal-grade enrichment/modeling path now includes:
 - holding-period decay diagnostics,
 - portfolio Sharpe, Sortino, drawdown, and tail-risk diagnostics,
 - one-way and two-way transaction-cost drag diagnostics,
+- ADV-bucket capacity and participation diagnostics,
 - factor exposure and alpha decomposition diagnostics,
 - French 25 pricing-error and GRS diagnostics,
 - attention/intangibility channel diagnostics,
@@ -81,6 +82,8 @@ The proposal-grade enrichment/modeling path now includes:
 ![Robustness summary](figures/robustness_summary.png)
 
 ![Capacity by liquidity](figures/capacity_by_liquidity.png)
+
+![ADV capacity diagnostics](figures/capacity_adv_diagnostics.png)
 
 ![Block-bootstrap signal inference](figures/bootstrap_signal_inference.png)
 

@@ -304,6 +304,38 @@ def _cost_drag_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Cost Drag</h2>{_fig_html(fig, include_js, "ptpg-cost-drag")}</section>'
 
 
+def _capacity_adv_card(paths, include_js: bool) -> str:
+    capacity = _read_table(paths, "capacity_adv_summary")
+    required = {"label", "adv_bucket", "median_capacity_at_adv_cap", "median_p95_participation_at_aum"}
+    if capacity.empty or not required.issubset(capacity.columns):
+        return _empty_card("ADV Capacity", "No ADV-bucket capacity diagnostics found.")
+    use = capacity.copy()
+    use["median_capacity_mm"] = pd.to_numeric(use["median_capacity_at_adv_cap"], errors="coerce") / 1_000_000
+    use["median_p95_participation_at_aum"] = pd.to_numeric(use["median_p95_participation_at_aum"], errors="coerce")
+    use = use.dropna(subset=["median_capacity_mm"])
+    if use.empty:
+        return _empty_card("ADV Capacity", "Capacity diagnostics had no plottable capacity estimates.")
+    bucket_order = {"low": 0, "mid": 1, "high": 2}
+    use["bucket_order"] = use["adv_bucket"].map(bucket_order).fillna(99)
+    keep_signals = use.groupby("label")["median_capacity_mm"].median().sort_values(ascending=False).head(5).index
+    use = use[use["label"].isin(keep_signals)].sort_values(["label", "bucket_order"])
+    use["plot_label"] = use["label"].astype(str) + " / " + use["adv_bucket"].astype(str).str.title()
+    colors = use["adv_bucket"].map({"low": "#b35c44", "mid": "#7f8c8d", "high": "#2f6f5e"}).fillna("#455a64")
+    custom = np.column_stack([use["median_p95_participation_at_aum"].fillna(np.nan)])
+    fig = go.Figure(
+        go.Bar(
+            x=use["median_capacity_mm"],
+            y=use["plot_label"],
+            orientation="h",
+            marker_color=colors,
+            customdata=custom,
+            hovertemplate="%{y}<br>Median capacity: $%{x:.1f}mm<br>Median p95 participation at AUM: %{customdata[0]:.2%}<extra></extra>",
+        )
+    )
+    fig.update_layout(title="Capacity by Average Daily Dollar Volume Bucket", xaxis_title="Median capacity at 5% ADV cap, $mm", yaxis_title="", height=500, margin=dict(l=240, r=30, t=55, b=45))
+    return f'<section class="card"><h2>ADV Capacity</h2>{_fig_html(fig, include_js, "ptpg-adv-capacity")}</section>'
+
+
 def _factor_exposure_card(paths, include_js: bool) -> str:
     summary = _read_table(paths, "factor_exposure_summary")
     loadings = _read_table(paths, "factor_loadings")
@@ -890,6 +922,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _holding_period_card(paths, include_js=False),
         _risk_diagnostics_card(paths, include_js=False),
         _cost_drag_card(paths, include_js=False),
+        _capacity_adv_card(paths, include_js=False),
         _factor_exposure_card(paths, include_js=False),
         _pricing_error_card(paths, include_js=False),
         _channel_diagnostics_card(paths, include_js=False),
