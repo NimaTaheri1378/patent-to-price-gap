@@ -61,7 +61,10 @@ def run_train_gpu_encoder(root: str | None = None, epochs: int = 20, batch_size:
     y_test = test["excess_next_ret"].clip(-1.0, 1.0).astype("float32").to_numpy()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    cuda_device_count = int(torch.cuda.device_count()) if torch.cuda.is_available() else 0
     model = PatentStateNet(len(xcols)).to(device)
+    if cuda_device_count > 1:
+        model = nn.DataParallel(model)
     opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
     loss_fn = nn.SmoothL1Loss()
     loader = DataLoader(TensorDataset(torch.from_numpy(x_train), torch.from_numpy(y_train)), batch_size=batch_size, shuffle=True)
@@ -94,7 +97,8 @@ def run_train_gpu_encoder(root: str | None = None, epochs: int = 20, batch_size:
         {
             "status": "ok",
             "device": str(device),
-            "cuda_device_count": int(torch.cuda.device_count()),
+            "cuda_device_count": cuda_device_count,
+            "data_parallel": bool(cuda_device_count > 1),
             "rows": int(len(data)),
             "train_rows": int(len(train)),
             "test_rows": int(len(test)),

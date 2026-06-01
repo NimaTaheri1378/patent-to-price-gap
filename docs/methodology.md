@@ -17,6 +17,12 @@ The main expected-return panel is firm-month. Patent grants are activated by gra
 
 The model ladder is deliberately ordered from interpretable to flexible: portfolio sorts, Fama-MacBeth regressions, Elastic Net, LightGBM, tabular GPU net, and a patent-set encoder. The patent-set encoder pools active patent embeddings with attention, then combines that learned patent representation with standard firm characteristics and macro states.
 
+The strict walk-forward stage predicts each target year using only earlier information. For target year `Y`, the model selection window trains through `Y-2`, validates on `Y-1`, refits through `Y-1`, and predicts all firm-months in `Y`. The current WRDS entitlement begins in 2011, so the realized annual OOS window is 2015-2019 rather than the longer 1990-2025 design in the original proposal.
+
+## Empirical Extensions
+
+The robustness layer now reports signal-by-signal monthly rank IC, high-minus-low portfolio returns, factor alphas by signal, Fama-MacBeth horse races with z-scored point-in-time predictors, state-dependent sorts, and grant-event heterogeneity. The event heterogeneity tests form terciles within grant month and summarize high-minus-low post-grant returns with HAC time-series inference over calendar months.
+
 ## Evaluation
 
-The evaluation stack reports rank IC, OOS R2, decile monotonicity, factor-adjusted alpha, turnover, transaction-cost sensitivity, event drift, and robustness by sample and controls. Random cross-validation is not used.
+The evaluation stack reports rank IC, OOS R2, decile monotonicity, factor-adjusted alpha, turnover, transaction-cost sensitivity, event drift, robustness by sample and controls, and visual diagnostics. Random cross-validation is not used.

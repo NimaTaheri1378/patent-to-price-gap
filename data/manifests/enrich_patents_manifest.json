@@ -1,23 +1,37 @@
 {
   "api_endpoint": "https://api.patentsview.org/patents/query",
-  "api_errors": [
-    "PatentsView API returned HTML instead of JSON; use ODP bulk files or an updated API endpoint."
-  ],
+  "api_errors": [],
   "candidate_output": "/scratch/nt612/Github/Patent-to-Price Gap/data/interim/patent_candidate_ids.parquet",
-  "candidate_patents": 100,
+  "candidate_patents": 1455860,
   "command": "enrich-patents",
-  "coverage": 0.0,
-  "created_utc": "2026-05-31T22:47:38+00:00",
-  "external_tables_scanned": [],
+  "coverage": 0.942245133460635,
+  "created_utc": "2026-06-01T00:03:59+00:00",
+  "external_tables_scanned": [
+    {
+      "rows": 10893315,
+      "status": "ok",
+      "table": "g_cpc_current.tsv.zip:g_cpc_current.tsv"
+    },
+    {
+      "rows": 1371777,
+      "status": "ok",
+      "table": "g_patent.tsv.zip:g_patent.tsv"
+    },
+    {
+      "rows": 1371777,
+      "status": "ok",
+      "table": "g_patent_abstract.tsv.zip:g_patent_abstract.tsv"
+    }
+  ],
   "git_sha": null,
-  "mode": "auto",
+  "mode": "bulk",
   "note": "Place PatentsView ODP bulk tables such as g_patent and g_cpc_current under data/external/patentsview, or provide a working API endpoint/key outside git.",
-  "pid": 1452645,
+  "pid": 1456341,
   "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
   "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
   "root": "/scratch/nt612/Github/Patent-to-Price Gap",
-  "status": "needs_external_patent_text",
+  "status": "ok",
   "text_output": "/scratch/nt612/Github/Patent-to-Price Gap/data/interim/patent_text.parquet",
-  "text_ready_rows": 0,
-  "text_rows": 0
+  "text_ready_rows": 1371777,
+  "text_rows": 1371777
 }

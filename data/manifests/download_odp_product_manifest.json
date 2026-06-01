@@ -1,0 +1,39 @@
+{
+  "command": "download-odp-product",
+  "created_utc": "2026-05-31T23:53:04+00:00",
+  "credential_logged": false,
+  "download_count": 3,
+  "downloads": [
+    {
+      "bytes": 503091774,
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/external/uspto/odp/pvgpatdis/g_cpc_current.tsv.zip",
+      "sha256": "3e117660a3446c5f9efd4fb7e8bcc39200660a9dd057ea9afa3925dbf6ee851b",
+      "status": "downloaded"
+    },
+    {
+      "bytes": 232076712,
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/external/uspto/odp/pvgpatdis/g_patent.tsv.zip",
+      "sha256": "66fa35c7a035ae72ca8af6fa38594510239f8b52aae06418170dbcdad6fcc9a4",
+      "status": "downloaded"
+    },
+    {
+      "bytes": 1708330746,
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/external/uspto/odp/pvgpatdis/g_patent_abstract.tsv.zip",
+      "sha256": "1c94c05931a23226743549cb4c3fd9432184089a07b7eec08ff78d38598ac6c7",
+      "status": "downloaded"
+    }
+  ],
+  "end_year": 2019,
+  "errors": [],
+  "file_count": 3,
+  "git_sha": null,
+  "include_pattern": "^(g_patent|g_patent_abstract|g_cpc_current)\\.tsv\\.zip$",
+  "output_dir": "/scratch/nt612/Github/Patent-to-Price Gap/data/external/uspto/odp/pvgpatdis",
+  "pid": 1455674,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "product_id": "pvgpatdis",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "start_year": 2011,
+  "status": "ok"
+}

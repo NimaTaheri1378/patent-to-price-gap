@@ -1,0 +1,108 @@
+{
+  "candidate_years": [
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019
+  ],
+  "command": "walk-forward-models",
+  "created_utc": "2026-06-01T03:32:10+00:00",
+  "features": [
+    "innovation_signal",
+    "grant_count",
+    "grant_value_surprise",
+    "embedded_grant_count",
+    "embedding_grant_value",
+    "novelty_self",
+    "novelty_market",
+    "novelty_self_proxy",
+    "crowding_local",
+    "patent_stock_value",
+    "obsolescence_hazard",
+    "obsolescence_hazard_proxy",
+    "cpc_breadth",
+    "log_me",
+    "momentum_12_2",
+    "reversal_1",
+    "bm",
+    "rd_to_assets",
+    "profitability",
+    "investment",
+    "leverage",
+    "term_spread_10y2y",
+    "credit_spread_baa_aaa",
+    "vix_mean",
+    "analyst_coverage",
+    "analyst_dispersion",
+    "novelty_x_real_rate",
+    "obsolescence_x_credit",
+    "innovation_x_vix",
+    "innovation_x_attention"
+  ],
+  "git_sha": null,
+  "metric_rows": 10,
+  "min_train_months": 36,
+  "models": [
+    "elastic_net",
+    "lightgbm"
+  ],
+  "optuna_trials": 6,
+  "outputs": {
+    "deciles": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/walk_forward_deciles.parquet",
+    "metrics": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/walk_forward_metrics.parquet",
+    "monthly_rank_ic": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/walk_forward_rank_ic.parquet",
+    "predictions": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/predictions/walk_forward_predictions.parquet",
+    "summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/walk_forward_summary.parquet"
+  },
+  "panel_rows": 754467,
+  "pid": 1475996,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "predictions_rows": 857540,
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "status": "ok",
+  "summary": [
+    {
+      "annualized_high_low": -0.005414716209860876,
+      "end_month": "2019-12-31",
+      "high_low_tstat": -0.09484561693763292,
+      "mean_monthly_rank_ic": 0.006814325177555676,
+      "model": "elastic_net",
+      "monthly_rank_ic_tstat": 0.5248974481645388,
+      "r2_pooled": -0.011812567710876465,
+      "rank_ic_pooled": -0.0947397342203885,
+      "rows": 428770,
+      "start_month": "2015-01-31",
+      "target_years": [
+        2015,
+        2016,
+        2017,
+        2018,
+        2019
+      ]
+    },
+    {
+      "annualized_high_low": 0.09679813185351985,
+      "end_month": "2019-12-31",
+      "high_low_tstat": 1.7738092047720038,
+      "mean_monthly_rank_ic": -0.010278591858360893,
+      "model": "lightgbm",
+      "monthly_rank_ic_tstat": -0.8253342714975753,
+      "r2_pooled": -0.09130489826202393,
+      "rank_ic_pooled": 0.04825652852451822,
+      "rows": 428770,
+      "start_month": "2015-01-31",
+      "target_years": [
+        2015,
+        2016,
+        2017,
+        2018,
+        2019
+      ]
+    }
+  ]
+}

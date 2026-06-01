@@ -20,7 +20,9 @@ Supported inputs include CSV, TSV, TXT, Parquet, and ZIP archives containing Pat
 
 If a working public API endpoint is available, `ptpg enrich-patents --mode api` can fetch small batches conservatively. As of the 2026-05-31 implementation, USPTO states that PatentsView bulk downloads and dictionaries are hosted in ODP's Bulk Data Directory, and the legacy API transition is still moving; bulk files are therefore the preferred full-scale route.
 
-When a USPTO ODP API key is available outside Git, `ptpg download-odp-product` can list and download official ODP product files into `data/external/uspto/odp/`. The manifest records file counts and checksums but never stores the key.
+On 2026-06-01, a USPTO ODP key was used ephemerally on Amarel to download only the required PatentsView ODP files from product `pvgpatdis`: `g_patent.tsv.zip`, `g_patent_abstract.tsv.zip`, and `g_cpc_current.tsv.zip`. The files are cached under ignored scratch storage at `data/external/uspto/odp/pvgpatdis/`; the public repository stores only the manifest with file names, byte counts, and checksums.
+
+The full linked enrichment pass matched 1,371,777 patent text/CPC rows out of 1,455,860 linked candidate patents, for 94.2% coverage. The full PatentSBERTa-compatible embedding run completed on CUDA with 768-dimensional vectors and no hash fallback. The resulting embedding Parquet and model checkpoints remain outside Git under ignored scratch folders.
 
 ## Point-In-Time Discipline
 

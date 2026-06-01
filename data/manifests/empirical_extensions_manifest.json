@@ -1,0 +1,58 @@
+{
+  "command": "empirical-extensions",
+  "created_utc": "2026-06-01T03:11:59+00:00",
+  "git_sha": null,
+  "min_month_obs": 40,
+  "outputs": {
+    "event_heterogeneity": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/event_heterogeneity.parquet",
+    "event_heterogeneity_monthly": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/event_heterogeneity_monthly.parquet",
+    "fmb_horse_race": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/fmb_horse_race.parquet",
+    "fmb_horse_race_monthly": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/fmb_horse_race_monthly.parquet",
+    "signal_factor_alpha": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/signal_factor_alpha.parquet",
+    "signal_rank_ic": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/signal_rank_ic.parquet",
+    "signal_rank_ic_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/signal_rank_ic_summary.parquet",
+    "signal_sort_returns": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/signal_sort_returns.parquet",
+    "signal_sort_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/signal_sort_summary.parquet",
+    "state_dependent_sorts": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/state_dependent_sorts.parquet"
+  },
+  "panel_rows": 765936,
+  "pid": 1473789,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "quantiles": 10,
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "rows": {
+    "event_heterogeneity": 15,
+    "event_heterogeneity_monthly": 1617,
+    "fmb_horse_race": 74,
+    "fmb_horse_race_monthly": 5333,
+    "signal_factor_alpha": 32,
+    "signal_rank_ic": 774,
+    "signal_rank_ic_summary": 8,
+    "signal_sort_returns": 774,
+    "signal_sort_summary": 8,
+    "state_dependent_sorts": 7
+  },
+  "signal_labels": {
+    "crowding_local": "Local crowding",
+    "embedding_grant_value": "Embedding grant value",
+    "innovation_signal": "Innovation signal",
+    "innovation_signal_wrds_proxy": "WRDS patent-value proxy",
+    "novelty_market": "Market novelty",
+    "novelty_self": "Self novelty",
+    "obsolescence_hazard": "Obsolescence hazard",
+    "patent_set_pred": "Patent-set encoder"
+  },
+  "signals": [
+    "innovation_signal",
+    "innovation_signal_wrds_proxy",
+    "novelty_self",
+    "novelty_market",
+    "crowding_local",
+    "obsolescence_hazard",
+    "embedding_grant_value",
+    "patent_set_pred"
+  ],
+  "state_signal": "patent_set_pred",
+  "status": "ok"
+}

@@ -59,6 +59,7 @@ def run_download_odp_product(
     start_year: int = 2011,
     end_year: int = 2019,
     max_files: int | None = None,
+    include_pattern: str | None = None,
     api_base: str = "https://api.uspto.gov/api/v1/datasets/products",
 ) -> dict[str, Any]:
     paths = load_paths(root)
@@ -84,6 +85,9 @@ def run_download_odp_product(
         if year is None or start_year <= year <= end_year:
             filtered.append(url)
     filtered = sorted(dict.fromkeys(filtered))
+    if include_pattern:
+        include_re = re.compile(include_pattern, re.I)
+        filtered = [url for url in filtered if include_re.search(_safe_name(url)) or include_re.search(url)]
     if max_files:
         filtered = filtered[:max_files]
 
@@ -108,6 +112,7 @@ def run_download_odp_product(
             "product_id": product_id,
             "start_year": start_year,
             "end_year": end_year,
+            "include_pattern": include_pattern,
             "file_count": int(len(filtered)),
             "download_count": int(len(downloads)),
             "output_dir": str(out_dir),

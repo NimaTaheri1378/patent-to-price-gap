@@ -23,6 +23,7 @@ def _signal_panel(paths) -> tuple[pd.DataFrame, str]:
     if pred_path.exists():
         pred = pd.read_parquet(pred_path)
         pred["month"] = pd.to_datetime(pred["month"])
+        pred = pred.groupby(["gvkey", "permno", "month"], as_index=False)["patent_set_pred"].mean()
         panel = panel.merge(pred[["gvkey", "permno", "month", "patent_set_pred"]], on=["gvkey", "permno", "month"], how="left")
         panel["portfolio_signal"] = panel["patent_set_pred"].fillna(panel.get("innovation_signal", 0))
         return panel, "patent_set_pred"

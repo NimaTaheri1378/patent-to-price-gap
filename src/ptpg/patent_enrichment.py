@@ -55,6 +55,8 @@ def normalize_patnum(value: Any) -> str | None:
     text = text.replace(",", "").replace(" ", "")
     if text.upper().startswith("US"):
         text = text[2:]
+    if text.isdigit():
+        text = text.lstrip("0") or "0"
     return text or None
 
 

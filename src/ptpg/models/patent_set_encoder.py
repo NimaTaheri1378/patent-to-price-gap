@@ -186,8 +186,11 @@ def run_train_patent_set_encoder(
     train_ds = PatentSetDataset(train, firm_patents, x_train, y_train, max_patents_per_set, embedding_dim)
     test_ds = PatentSetDataset(test, firm_patents, x_test, y_test, max_patents_per_set, embedding_dim)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    cuda_device_count = int(torch.cuda.device_count()) if torch.cuda.is_available() else 0
     loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, num_workers=0)
     model = PatentSetNet(embedding_dim + 2, len(xcols), hidden_dim=hidden_dim).to(device)
+    if cuda_device_count > 1:
+        model = nn.DataParallel(model)
     opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
     loss_fn = nn.SmoothL1Loss()
     losses: list[float] = []
@@ -246,6 +249,10 @@ def run_train_patent_set_encoder(
     pred_arr = np.concatenate(preds) if preds else np.asarray([], dtype="float32")
     pred_frame = test[["gvkey", "permno", "month", "excess_next_ret"]].copy()
     pred_frame["patent_set_pred"] = pred_arr
+    pred_frame = (
+        pred_frame.groupby(["gvkey", "permno", "month"], as_index=False)
+        .agg(excess_next_ret=("excess_next_ret", "mean"), patent_set_pred=("patent_set_pred", "mean"))
+    )
     pred_path = paths.outputs / "predictions" / "patent_set_predictions.parquet"
     attn_path = paths.outputs / "tables" / "patent_set_attention.parquet"
     write_parquet(pred_frame, pred_path)
@@ -257,7 +264,8 @@ def run_train_patent_set_encoder(
         {
             "status": "ok",
             "device": str(device),
-            "cuda_device_count": int(torch.cuda.device_count()),
+            "cuda_device_count": cuda_device_count,
+            "data_parallel": bool(cuda_device_count > 1),
             "embedding_dim": int(embedding_dim),
             "max_patents_per_set": int(max_patents_per_set),
             "rows": int(len(data)),

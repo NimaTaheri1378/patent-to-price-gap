@@ -19,18 +19,31 @@ from .patent_enrichment import run_enrich_patents
 from .embeddings import run_embed_patents
 from .technology_features import run_build_technology_features
 from .evaluation import run_evaluate_portfolios
+from .empirical_extensions import run_empirical_extensions
+from .walk_forward import run_walk_forward_models
 from .odp_download import run_download_odp_product
 from .viz.figures import run_make_figures
 
 
+SENSITIVE_KEY_TOKENS = ("PASSWORD", "SECRET", "TOKEN", "API_KEY")
+
+
+def _redact_payload(value):
+    if isinstance(value, dict):
+        out = {}
+        for key, item in value.items():
+            if any(token in str(key).upper() for token in SENSITIVE_KEY_TOKENS):
+                out[key] = "***REDACTED***"
+            else:
+                out[key] = _redact_payload(item)
+        return out
+    if isinstance(value, list):
+        return [_redact_payload(item) for item in value]
+    return value
+
+
 def _print(payload: dict) -> None:
-    print(json.dumps(payload, indent=2, sort_keys=True, default=str))
-
-
-def _redact_env() -> None:
-    for key in list(os.environ):
-        if any(token in key.upper() for token in ("PASSWORD", "SECRET", "TOKEN", "API_KEY")):
-            os.environ[key] = "***REDACTED_IN_PROCESS***"
+    print(json.dumps(_redact_payload(payload), indent=2, sort_keys=True, default=str))
 
 
 def main() -> None:
@@ -66,6 +79,7 @@ def main() -> None:
     odp.add_argument("--start-year", type=int, default=2011)
     odp.add_argument("--end-year", type=int, default=2019)
     odp.add_argument("--max-files", type=int, default=None)
+    odp.add_argument("--include-pattern", default=None, help="Regex matched against ODP file names/URLs before download")
     odp.add_argument("--api-base", default="https://api.uspto.gov/api/v1/datasets/products")
 
     embed = sub.add_parser("embed-patents", parents=[root_parent], help="Embed enriched patent text with PatentSBERTa or a deterministic fallback")
@@ -92,12 +106,19 @@ def main() -> None:
     sub.add_parser("backtest", parents=[root_parent], help="Alias for train-baselines")
     evaluate = sub.add_parser("evaluate-portfolios", parents=[root_parent], help="Compute cost-aware portfolio and factor-alpha diagnostics")
     evaluate.add_argument("--cost-bps", default="5,10,25,50")
+    empirical = sub.add_parser("empirical-extensions", parents=[root_parent], help="Run robustness, horse-race, state, and event-heterogeneity tests")
+    empirical.add_argument("--min-month-obs", type=int, default=40)
+    empirical.add_argument("--quantiles", type=int, default=10)
+    walk = sub.add_parser("walk-forward-models", parents=[root_parent], help="Run strict annual walk-forward Elastic Net and LightGBM horse races")
+    walk.add_argument("--optuna-trials", type=int, default=0)
+    walk.add_argument("--min-train-months", type=int, default=36)
+    walk.add_argument("--models", default="elastic_net,lightgbm")
+    walk.add_argument("--cpu-threads", type=int, default=8)
     sub.add_parser("make-figures", parents=[root_parent], help="Generate static figure pack")
 
     sub.add_parser("public-check", parents=[root_parent], help="Scan tracked-size text files for likely secrets")
 
     args = parser.parse_args()
-    _redact_env()
     root = str(Path(args.root).resolve()) if args.root else None
     if args.cmd == "schema-audit":
         _print(run_schema_audit(root))
@@ -127,6 +148,7 @@ def main() -> None:
                 start_year=args.start_year,
                 end_year=args.end_year,
                 max_files=args.max_files,
+                include_pattern=args.include_pattern,
                 api_base=args.api_base,
             )
         )
@@ -160,6 +182,11 @@ def main() -> None:
     elif args.cmd == "evaluate-portfolios":
         costs = [int(x.strip()) for x in args.cost_bps.split(",") if x.strip()]
         _print(run_evaluate_portfolios(root, cost_bps=costs))
+    elif args.cmd == "empirical-extensions":
+        _print(run_empirical_extensions(root, min_month_obs=args.min_month_obs, quantiles=args.quantiles))
+    elif args.cmd == "walk-forward-models":
+        models = [x.strip() for x in args.models.split(",") if x.strip()]
+        _print(run_walk_forward_models(root, optuna_trials=args.optuna_trials, min_train_months=args.min_train_months, models=models, cpu_threads=args.cpu_threads))
     elif args.cmd == "make-figures":
         _print(run_make_figures(root))
     elif args.cmd == "public-check":

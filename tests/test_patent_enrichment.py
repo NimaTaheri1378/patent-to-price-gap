@@ -4,7 +4,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from ptpg.patent_enrichment import run_enrich_patents
+from ptpg.patent_enrichment import normalize_patnum, run_enrich_patents
+
+
+def test_normalize_patnum_strips_wrds_leading_zeroes() -> None:
+    assert normalize_patnum("09986419") == "9986419"
+    assert normalize_patnum("US010000001") == "10000001"
 
 
 def test_bulk_patent_enrichment_normalizes_external_tables(tmp_path: Path) -> None:

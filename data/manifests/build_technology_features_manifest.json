@@ -1,0 +1,26 @@
+{
+  "base_panel": "/scratch/nt612/Github/Patent-to-Price Gap/data/processed/monthly_panel.parquet",
+  "command": "build-technology-features",
+  "created_utc": "2026-06-01T02:17:33+00:00",
+  "embedding_rows": 1371777,
+  "features": [
+    "embedded_grant_count",
+    "novelty_self",
+    "novelty_market",
+    "crowding_local",
+    "obsolescence_hazard",
+    "embedding_grant_value",
+    "cpc_breadth"
+  ],
+  "git_sha": null,
+  "linked_embedding_patent_months": 218297,
+  "nonzero_enriched_rows": 79352,
+  "output": "/scratch/nt612/Github/Patent-to-Price Gap/data/processed/monthly_panel_enriched.parquet",
+  "panel_rows": 765936,
+  "patent_month_vectors": "/scratch/nt612/Github/Patent-to-Price Gap/data/processed/patent_month_vectors.parquet",
+  "pid": 1461882,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "status": "ok"
+}

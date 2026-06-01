@@ -22,4 +22,4 @@ flowchart TD
 
 ## Current Empirical Boundary
 
-WRDS patent coverage available in this account is 2011-2019 and does not include patent text or CPC fields. The full proposal therefore depends on the external PatentsView/USPTO enrichment stage for the semantic technology-space tests.
+WRDS patent coverage available in this account is 2011-2019 and does not include patent text or CPC fields. The semantic technology-space tests therefore use external USPTO/PatentsView ODP bulk files cached outside Git on Amarel. The public repository contains code, manifests, and non-sensitive figures, but not raw WRDS extracts, patent bulk files, embeddings, credentials, or model checkpoints.
