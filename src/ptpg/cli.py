@@ -128,6 +128,7 @@ def main() -> None:
     interp.add_argument("--max-train-rows", type=int, default=300_000)
     interp.add_argument("--max-explain-rows", type=int, default=50_000)
     interp.add_argument("--cpu-threads", type=int, default=8)
+    sub.add_parser("build-dashboard", parents=[root_parent], help="Build public-safe interactive HTML dashboard under docs/")
     sub.add_parser("make-figures", parents=[root_parent], help="Generate static figure pack")
 
     sub.add_parser("public-check", parents=[root_parent], help="Scan tracked-size text files for likely secrets")
@@ -223,6 +224,10 @@ def main() -> None:
                 cpu_threads=args.cpu_threads,
             )
         )
+    elif args.cmd == "build-dashboard":
+        from .dashboard import run_build_dashboard
+
+        _print(run_build_dashboard(root))
     elif args.cmd == "make-figures":
         _print(run_make_figures(root))
     elif args.cmd == "public-check":

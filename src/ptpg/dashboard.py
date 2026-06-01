@@ -1,0 +1,348 @@
+from __future__ import annotations
+
+from html import escape
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+from plotly.io import to_html
+
+from .manifest import base_manifest, write_json
+from .paths import load_paths
+
+
+SIGNAL_LABELS = {
+    "innovation_signal": "WRDS innovation signal",
+    "wrds_patent_value_proxy": "WRDS patent-value proxy",
+    "novelty_self": "Self novelty",
+    "novelty_market": "Market novelty",
+    "crowding_local": "Local crowding",
+    "obsolescence_hazard": "Obsolescence hazard",
+    "embedding_grant_value": "Embedding grant value",
+}
+
+
+def _read_table(paths, name: str) -> pd.DataFrame:
+    path = paths.outputs / "tables" / f"{name}.parquet"
+    return pd.read_parquet(path) if path.exists() else pd.DataFrame()
+
+
+def _panel_file(paths) -> Path:
+    enriched = paths.processed / "monthly_panel_enriched.parquet"
+    return enriched if enriched.exists() else paths.processed / "monthly_panel.parquet"
+
+
+def _fig_html(fig: go.Figure, include_js: bool = False, div_id: str | None = None) -> str:
+    return to_html(
+        fig,
+        include_plotlyjs="cdn" if include_js else False,
+        full_html=False,
+        config={"displaylogo": False, "responsive": True},
+        div_id=div_id,
+    )
+
+
+def _empty_card(title: str, message: str) -> str:
+    return f'<section class="card"><h2>{escape(title)}</h2><p class="muted">{escape(message)}</p></section>'
+
+
+def _bar_colors(values: pd.Series) -> np.ndarray:
+    return np.where(pd.to_numeric(values, errors="coerce").fillna(0) >= 0, "#2f6f5e", "#b35c44")
+
+
+def _rank_ic_card(paths, include_js: bool) -> str:
+    rank = _read_table(paths, "signal_rank_ic_summary")
+    if rank.empty or not {"label", "mean_ic"}.issubset(rank.columns):
+        return _empty_card("Signal Rank IC", "No rank-IC summary table found.")
+    use = rank.sort_values("mean_ic").copy()
+    fig = go.Figure(go.Bar(x=use["mean_ic"], y=use["label"], orientation="h", marker_color=_bar_colors(use["mean_ic"])))
+    fig.update_layout(title="Signal Rank IC", xaxis_title="Mean IC", yaxis_title="", height=430, margin=dict(l=170, r=30, t=55, b=45))
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Signal Rank IC</h2>{_fig_html(fig, include_js, "ptpg-signal-rank-ic")}</section>'
+
+
+def _bootstrap_placebo_card(paths, include_js: bool) -> str:
+    bootstrap = _read_table(paths, "bootstrap_signal_summary")
+    placebo = _read_table(paths, "placebo_signal_summary")
+    if bootstrap.empty and placebo.empty:
+        return _empty_card("Inference and Placebos", "No bootstrap or placebo tables found.")
+    fig = go.Figure()
+    if not bootstrap.empty and {"label", "observed_annualized", "ci5_annualized", "ci95_annualized"}.issubset(bootstrap.columns):
+        use = bootstrap[bootstrap.get("n_months", pd.Series(999, index=bootstrap.index)) >= 36].sort_values("observed_annualized")
+        fig.add_trace(
+            go.Bar(
+                name="Observed",
+                x=use["observed_annualized"],
+                y=use["label"],
+                orientation="h",
+                marker_color=_bar_colors(use["observed_annualized"]),
+                error_x=dict(type="data", array=use["ci95_annualized"] - use["observed_annualized"], arrayminus=use["observed_annualized"] - use["ci5_annualized"]),
+            )
+        )
+    if not placebo.empty and {"label", "placebo_mean_annualized", "placebo_ci5_annualized", "placebo_ci95_annualized"}.issubset(placebo.columns):
+        sort_key = "observed_annualized" if "observed_annualized" in placebo.columns else "placebo_mean_annualized"
+        use = placebo[placebo.get("n_months", pd.Series(999, index=placebo.index)) >= 36].sort_values(sort_key)
+        fig.add_trace(
+            go.Scatter(
+                name="Placebo mean",
+                x=use["placebo_mean_annualized"],
+                y=use["label"],
+                mode="markers",
+                marker=dict(color="#455a64", size=8),
+                error_x=dict(type="data", array=use["placebo_ci95_annualized"] - use["placebo_mean_annualized"], arrayminus=use["placebo_mean_annualized"] - use["placebo_ci5_annualized"]),
+            )
+        )
+    fig.update_layout(title="Bootstrap and Month-Shuffled Placebos", xaxis_title="Annualized H-L return", yaxis_title="", height=460, margin=dict(l=190, r=30, t=55, b=45))
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Inference and Placebos</h2>{_fig_html(fig, include_js, "ptpg-inference-placebos")}</section>'
+
+
+def _robustness_card(paths, include_js: bool) -> str:
+    robust = _read_table(paths, "robustness_summary")
+    if robust.empty or not {"label", "spec", "mean_annualized"}.issubset(robust.columns):
+        return _empty_card("Robustness Heatmap", "No robustness summary table found.")
+    specs = ["all", "nonmicrocap", "liquid_price5", "patent_active", "high_rd", "industry_neutral", "delay_1m", "delay_2m"]
+    use = robust[robust["spec"].isin(specs)].copy()
+    pivot = use.pivot_table(index="label", columns="spec", values="mean_annualized", aggfunc="mean")
+    pivot = pivot[[c for c in specs if c in pivot.columns]]
+    fig = go.Figure(go.Heatmap(z=pivot.to_numpy(dtype=float), x=[c.replace("_", " ") for c in pivot.columns], y=pivot.index, colorscale="RdYlGn", zmid=0, colorbar_title="Annualized"))
+    fig.update_layout(title="Robustness by Sample and Timing Screen", height=430, margin=dict(l=170, r=30, t=55, b=90))
+    return f'<section class="card"><h2>Robustness Heatmap</h2>{_fig_html(fig, include_js, "ptpg-robustness-heatmap")}</section>'
+
+
+def _walk_forward_card(paths, include_js: bool) -> str:
+    deciles = _read_table(paths, "walk_forward_deciles")
+    calibration = _read_table(paths, "walk_forward_calibration")
+    if deciles.empty and calibration.empty:
+        return _empty_card("Walk-Forward Models", "No walk-forward decile or calibration tables found.")
+    fig = go.Figure()
+    if not deciles.empty and {"model", "month", "cum_high_low"}.issubset(deciles.columns):
+        deciles["month"] = pd.to_datetime(deciles["month"])
+        for model, g in deciles.groupby("model"):
+            fig.add_trace(go.Scatter(x=g["month"], y=g["cum_high_low"], name=f"{model} cumulative", mode="lines"))
+    if not calibration.empty and {"model", "decile", "mean_realized"}.issubset(calibration.columns):
+        for model, g in calibration.groupby("model"):
+            fig.add_trace(go.Scatter(x=g["decile"], y=g["mean_realized"] * 12, name=f"{model} calibration", mode="lines+markers", visible="legendonly"))
+    fig.update_layout(title="Walk-Forward Cumulative Returns and Calibration", xaxis_title="Month / decile", yaxis_title="Return", height=430, margin=dict(l=60, r=30, t=55, b=45))
+    fig.add_hline(y=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Walk-Forward Models</h2>{_fig_html(fig, include_js, "ptpg-walk-forward-models")}</section>'
+
+
+def _read_panel_columns(panel_path: Path, columns: list[str]) -> pd.DataFrame:
+    try:
+        return pd.read_parquet(panel_path, columns=columns)
+    except Exception:
+        panel = pd.read_parquet(panel_path)
+        keep = [c for c in columns if c in panel.columns]
+        return panel[keep].copy()
+
+
+def _sector_summary(panel: pd.DataFrame, signal: str) -> pd.DataFrame:
+    needed = {"sic2", "month", "excess_next_ret", signal}
+    if panel.empty or not needed.issubset(panel.columns):
+        return pd.DataFrame()
+    use = panel.dropna(subset=["sic2", "month", "excess_next_ret", signal]).copy()
+    if use.empty:
+        return pd.DataFrame()
+    use[signal] = pd.to_numeric(use[signal], errors="coerce")
+    use["excess_next_ret"] = pd.to_numeric(use["excess_next_ret"], errors="coerce")
+    use = use.dropna(subset=["excess_next_ret", signal])
+    rows: list[dict[str, Any]] = []
+    for (sic2, month), group in use.groupby(["sic2", "month"], observed=True):
+        if len(group) < 30 or group[signal].nunique() < 5:
+            continue
+        try:
+            ranked = group.copy()
+            ranked["bucket"] = pd.qcut(ranked[signal].rank(method="first"), 5, labels=False) + 1
+        except ValueError:
+            continue
+        means = ranked.groupby("bucket", observed=True)["excess_next_ret"].mean()
+        rows.append({"sic2": str(int(sic2)), "month": month, "high_low": means.get(5, np.nan) - means.get(1, np.nan), "n": len(group)})
+    summary = pd.DataFrame(rows)
+    if summary.empty:
+        return pd.DataFrame()
+    out = summary.groupby("sic2", as_index=False).agg(
+        mean_annualized=("high_low", lambda x: float(pd.to_numeric(x, errors="coerce").mean() * 12)),
+        months=("month", "nunique"),
+        mean_n=("n", "mean"),
+    )
+    out = out[out["months"] >= 24].copy()
+    if out.empty:
+        return out
+    selected = out["mean_annualized"].abs().sort_values().tail(18).index
+    return out.loc[selected].sort_values("mean_annualized")
+
+
+def _sector_card(paths, include_js: bool) -> str:
+    panel_path = _panel_file(paths)
+    if not panel_path.exists():
+        return _empty_card("Industry View", "No monthly panel found for industry summaries.")
+    signal_cols = ["novelty_self", "novelty_market", "crowding_local", "obsolescence_hazard", "embedding_grant_value", "innovation_signal"]
+    cols = ["month", "siccd", "excess_next_ret", *signal_cols]
+    panel = _read_panel_columns(panel_path, cols)
+    if panel.empty or not {"siccd", "excess_next_ret"}.issubset(panel.columns):
+        return _empty_card("Industry View", "No SIC and return columns are available.")
+    panel["sic2"] = pd.to_numeric(panel["siccd"], errors="coerce").floordiv(100).astype("Int64")
+    traces = []
+    labels = []
+    for signal in signal_cols:
+        if signal not in panel.columns:
+            continue
+        out = _sector_summary(panel, signal)
+        if out.empty:
+            continue
+        labels.append(SIGNAL_LABELS.get(signal, signal.replace("_", " ").title()))
+        traces.append(
+            go.Bar(
+                x=out["mean_annualized"],
+                y="SIC " + out["sic2"],
+                orientation="h",
+                visible=len(traces) == 0,
+                marker_color=_bar_colors(out["mean_annualized"]),
+                customdata=np.column_stack([out["months"], out["mean_n"].round(0)]),
+                hovertemplate="%{y}<br>Annualized H-L: %{x:.2%}<br>Months: %{customdata[0]}<br>Avg firms/month: %{customdata[1]:.0f}<extra></extra>",
+                name=labels[-1],
+            )
+        )
+    if not traces:
+        return _empty_card("Industry View", "Industry groups were too sparse for available patent signals.")
+    fig = go.Figure(traces)
+    buttons = []
+    for i, label in enumerate(labels):
+        visible = [j == i for j in range(len(labels))]
+        buttons.append(dict(label=label, method="update", args=[{"visible": visible}, {"title": f"Sector View by SIC2: {label}"}]))
+    fig.update_layout(
+        title=f"Sector View by SIC2: {labels[0]}",
+        xaxis_title="Annualized H-L return",
+        yaxis_title="",
+        height=500,
+        margin=dict(l=100, r=30, t=95, b=45),
+        updatemenus=[dict(buttons=buttons, direction="down", x=1, xanchor="right", y=1.22, yanchor="top")],
+    )
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Industry View</h2>{_fig_html(fig, include_js, "ptpg-industry-view")}</section>'
+
+
+def _subperiod_slider_card(paths, include_js: bool) -> str:
+    sub = _read_table(paths, "subperiod_signal_summary")
+    required = {"label", "subperiod", "mean_annualized", "tstat_hac", "n_months"}
+    if sub.empty or not required.issubset(sub.columns):
+        return _empty_card("Subperiod Slider", "No subperiod summary table found.")
+    use = sub.copy()
+    use["mean_annualized"] = pd.to_numeric(use["mean_annualized"], errors="coerce")
+    use["tstat_hac"] = pd.to_numeric(use["tstat_hac"], errors="coerce")
+    use["n_months"] = pd.to_numeric(use["n_months"], errors="coerce")
+    labels = use.groupby("label")["mean_annualized"].mean().sort_values().index.tolist()
+    periods = sorted(use["subperiod"].dropna().astype(str).unique().tolist())
+    if not labels or not periods:
+        return _empty_card("Subperiod Slider", "Subperiod diagnostics were empty after cleaning.")
+
+    def make_bar(period: str) -> go.Bar:
+        g = use[use["subperiod"].astype(str) == period].set_index("label").reindex(labels)
+        values = g["mean_annualized"].fillna(0)
+        custom = np.column_stack([g["tstat_hac"].fillna(np.nan), g["n_months"].fillna(0)])
+        return go.Bar(
+            x=values,
+            y=labels,
+            orientation="h",
+            marker_color=_bar_colors(values),
+            customdata=custom,
+            hovertemplate="%{y}<br>Annualized H-L: %{x:.2%}<br>t-stat: %{customdata[0]:.2f}<br>Months: %{customdata[1]:.0f}<extra></extra>",
+        )
+
+    fig = go.Figure(data=[make_bar(periods[0])], frames=[go.Frame(data=[make_bar(period)], name=period) for period in periods])
+    steps = [
+        dict(method="animate", label=period, args=[[period], {"mode": "immediate", "frame": {"duration": 0, "redraw": True}, "transition": {"duration": 0}}])
+        for period in periods
+    ]
+    fig.update_layout(
+        title=f"Subperiod Signal Spreads: {periods[0]}",
+        xaxis_title="Annualized H-L return",
+        yaxis_title="",
+        height=430,
+        margin=dict(l=170, r=30, t=55, b=95),
+        sliders=[dict(active=0, currentvalue={"prefix": "Subperiod: "}, pad={"t": 38}, steps=steps)],
+    )
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Subperiod Slider</h2>{_fig_html(fig, include_js, "ptpg-subperiod-slider")}</section>'
+
+
+def _subperiod_table(paths) -> str:
+    sub = _read_table(paths, "subperiod_signal_summary")
+    if sub.empty:
+        return _empty_card("Subperiod Table", "No subperiod summary table found.")
+    use = sub.sort_values(["signal", "subperiod"]).copy()
+    use["mean_annualized"] = use["mean_annualized"].map(lambda x: f"{x:.3f}" if pd.notna(x) else "")
+    use["tstat_hac"] = use["tstat_hac"].map(lambda x: f"{x:.2f}" if pd.notna(x) else "")
+    rows = "\n".join(
+        f"<tr><td>{escape(str(r.label))}</td><td>{escape(str(r.subperiod))}</td><td>{r.mean_annualized}</td><td>{r.tstat_hac}</td><td>{int(r.n_months)}</td></tr>"
+        for r in use.itertuples(index=False)
+    )
+    return f"""
+    <section class="card">
+      <h2>Subperiod Table</h2>
+      <div class="table-wrap">
+        <table><thead><tr><th>Signal</th><th>Subperiod</th><th>Annualized H-L</th><th>t-stat</th><th>Months</th></tr></thead><tbody>{rows}</tbody></table>
+      </div>
+    </section>
+    """
+
+
+def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
+    paths = load_paths(root)
+    manifest = base_manifest(paths.root, "build-dashboard")
+    cards = [
+        _rank_ic_card(paths, include_js=True),
+        _bootstrap_placebo_card(paths, include_js=False),
+        _robustness_card(paths, include_js=False),
+        _walk_forward_card(paths, include_js=False),
+        _sector_card(paths, include_js=False),
+        _subperiod_slider_card(paths, include_js=False),
+        _subperiod_table(paths),
+    ]
+    cards_html = "\n".join(card.strip() for card in cards)
+    html = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patent-to-Price Gap Dashboard</title>
+  <style>
+    :root {{ color-scheme: light; --ink:#1f2933; --muted:#667085; --line:#d7dde5; --panel:#ffffff; --bg:#f6f8fb; }}
+    html, body {{ overflow-x:hidden; }}
+    body {{ margin:0; font-family: Arial, Helvetica, sans-serif; color:var(--ink); background:var(--bg); }}
+    header {{ padding:28px 34px 12px; border-bottom:1px solid var(--line); background:#fff; }}
+    h1 {{ margin:0 0 8px; font-size:30px; font-weight:700; letter-spacing:0; }}
+    h2 {{ margin:0 0 14px; font-size:18px; font-weight:700; }}
+    p {{ max-width:min(980px, 100%); line-height:1.45; overflow-wrap:break-word; }}
+    .muted {{ color:var(--muted); }}
+    main {{ display:grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap:18px; padding:22px 28px 36px; }}
+    .card {{ background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; min-width:0; overflow-x:hidden; box-shadow:0 1px 2px rgba(16,24,40,.04); }}
+    .card > div {{ max-width:100%; }}
+    .plotly-graph-div, .js-plotly-plot, .plot-container, .svg-container {{ max-width:100% !important; }}
+    .table-wrap {{ overflow-x:auto; max-height:480px; }}
+    table {{ border-collapse:collapse; width:100%; font-size:13px; }}
+    th,td {{ border-bottom:1px solid var(--line); padding:8px 10px; text-align:left; white-space:nowrap; }}
+    th {{ background:#f2f5f9; position:sticky; top:0; }}
+    @media (max-width: 700px) {{ main {{ grid-template-columns:1fr; padding:14px; }} header {{ padding:22px 18px 10px; }} .card {{ padding:12px; overflow-x:auto; }} .plotly-graph-div, .js-plotly-plot, .plot-container, .svg-container {{ min-width:640px; max-width:none !important; }} h1 {{ font-size:24px; }} }}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Patent-to-Price Gap Dashboard</h1>
+    <p class="muted">Interactive public-safe diagnostics from derived research outputs. Raw WRDS extracts, patent bulk files, credentials, and model checkpoints are not embedded here.</p>
+  </header>
+  <main>
+    {cards_html}
+  </main>
+</body>
+</html>
+"""
+    out = paths.root / "docs" / "dashboard.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    manifest.update({"status": "ok", "dashboard": str(out), "cards": len(cards), "bytes": int(out.stat().st_size)})
+    write_json(paths.manifests / "dashboard_manifest.json", manifest)
+    return manifest

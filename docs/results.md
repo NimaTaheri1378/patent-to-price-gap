@@ -33,6 +33,8 @@ Headline diagnostics:
 
 Interpretation: the semantic layer is empirically useful for cross-sectional ranking, and the grant-event layer remains promising. The monthly portfolio evidence is still not strong enough to claim a tradable patent underreaction anomaly.
 
+Interactive dashboard: [docs/dashboard.html](dashboard.html).
+
 The proposal-grade enrichment/modeling path now includes:
 
 - public patent text and CPC ingestion,
@@ -42,7 +44,7 @@ The proposal-grade enrichment/modeling path now includes:
 - strict annual walk-forward Elastic Net and Optuna-LightGBM horse races,
 - IBES attention controls and VIX state interactions,
 - factor-alpha, transaction-cost, state-dependent, event-heterogeneity, robustness, capacity, bootstrap, placebo, calibration, TreeSHAP-style interpretability, and Fama-MacBeth horse-race diagnostics,
-- expanded static figure pack.
+- expanded static figure pack and interactive dashboard.
 
 ![Strict walk-forward rank IC](figures/walk_forward_rank_ic.png)
 
