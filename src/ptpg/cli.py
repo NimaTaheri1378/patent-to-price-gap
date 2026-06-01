@@ -23,6 +23,7 @@ from .empirical_extensions import run_empirical_extensions
 from .walk_forward import run_walk_forward_models
 from .robustness import run_robustness_diagnostics
 from .statistical_validation import run_statistical_validation
+from .interpretability import run_model_interpretability
 from .odp_download import run_download_odp_product
 from .viz.figures import run_make_figures
 
@@ -123,6 +124,10 @@ def main() -> None:
     stats.add_argument("--n-placebo", type=int, default=200)
     stats.add_argument("--min-month-obs", type=int, default=40)
     stats.add_argument("--quantiles", type=int, default=10)
+    interp = sub.add_parser("model-interpretability", parents=[root_parent], help="Train LightGBM and export TreeSHAP-style feature attribution diagnostics")
+    interp.add_argument("--max-train-rows", type=int, default=300_000)
+    interp.add_argument("--max-explain-rows", type=int, default=50_000)
+    interp.add_argument("--cpu-threads", type=int, default=8)
     sub.add_parser("make-figures", parents=[root_parent], help="Generate static figure pack")
 
     sub.add_parser("public-check", parents=[root_parent], help="Scan tracked-size text files for likely secrets")
@@ -207,6 +212,15 @@ def main() -> None:
                 n_placebo=args.n_placebo,
                 min_month_obs=args.min_month_obs,
                 quantiles=args.quantiles,
+            )
+        )
+    elif args.cmd == "model-interpretability":
+        _print(
+            run_model_interpretability(
+                root,
+                max_train_rows=args.max_train_rows,
+                max_explain_rows=args.max_explain_rows,
+                cpu_threads=args.cpu_threads,
             )
         )
     elif args.cmd == "make-figures":

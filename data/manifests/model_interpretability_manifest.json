@@ -1,0 +1,153 @@
+{
+  "command": "model-interpretability",
+  "created_utc": "2026-06-01T04:24:40+00:00",
+  "explain_rows": 50000,
+  "features": [
+    "innovation_signal",
+    "grant_count",
+    "grant_value_surprise",
+    "embedded_grant_count",
+    "embedding_grant_value",
+    "novelty_self",
+    "novelty_market",
+    "novelty_self_proxy",
+    "crowding_local",
+    "patent_stock_value",
+    "obsolescence_hazard",
+    "obsolescence_hazard_proxy",
+    "cpc_breadth",
+    "log_me",
+    "momentum_12_2",
+    "reversal_1",
+    "bm",
+    "rd_to_assets",
+    "profitability",
+    "investment",
+    "leverage",
+    "term_spread_10y2y",
+    "credit_spread_baa_aaa",
+    "vix_mean",
+    "analyst_coverage",
+    "analyst_dispersion",
+    "novelty_x_real_rate",
+    "obsolescence_x_credit",
+    "innovation_x_vix",
+    "innovation_x_attention"
+  ],
+  "git_sha": null,
+  "mean_prediction": 0.008666132230443999,
+  "outputs": {
+    "shap_feature_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/shap_feature_summary.parquet",
+    "shap_values_sample": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/shap_values_sample.parquet"
+  },
+  "panel_rows": 754467,
+  "pid": 1479425,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "rank_ic_explain": 0.13326455816444308,
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "status": "ok",
+  "top_features": [
+    {
+      "direction_corr": -0.0533654534628955,
+      "feature": "vix_mean",
+      "feature_mean": 15.958171956612285,
+      "feature_std": 3.164341457803265,
+      "mean_abs_shap": 0.015212031768354766,
+      "mean_shap": -0.00658073873747985,
+      "rank": 1,
+      "share_abs_shap": 0.32162937651854134
+    },
+    {
+      "direction_corr": -0.03582695274078216,
+      "feature": "term_spread_10y2y",
+      "feature_mean": 0.23255940000000005,
+      "feature_std": 0.11017605114944427,
+      "mean_abs_shap": 0.008427682468846039,
+      "mean_shap": 0.008394483684599925,
+      "rank": 2,
+      "share_abs_shap": 0.17818725987609166
+    },
+    {
+      "direction_corr": 0.3570675098892997,
+      "feature": "momentum_12_2",
+      "feature_mean": 0.04962609003424758,
+      "feature_std": 0.4735446744703554,
+      "mean_abs_shap": 0.003152689914595861,
+      "mean_shap": -0.00026187287878120326,
+      "rank": 3,
+      "share_abs_shap": 0.06665761070110016
+    },
+    {
+      "direction_corr": -0.6810643327685004,
+      "feature": "credit_spread_baa_aaa",
+      "feature_mean": 0.9620136000000001,
+      "feature_std": 0.10318836354845172,
+      "mean_abs_shap": 0.0028806667141388557,
+      "mean_shap": 0.0009587203604583767,
+      "rank": 4,
+      "share_abs_shap": 0.060906199338446446
+    },
+    {
+      "direction_corr": 0.02288633147592947,
+      "feature": "reversal_1",
+      "feature_mean": 0.0035220197400000004,
+      "feature_std": 0.1289559646153509,
+      "mean_abs_shap": 0.0025224874757704806,
+      "mean_shap": -0.0009942818913086778,
+      "rank": 5,
+      "share_abs_shap": 0.05333318300028994
+    },
+    {
+      "direction_corr": -0.004222253446394961,
+      "feature": "bm",
+      "feature_mean": 0.0016695175844525182,
+      "feature_std": 0.01916075421460623,
+      "mean_abs_shap": 0.0022325570623519518,
+      "mean_shap": 2.357164337476843e-05,
+      "rank": 6,
+      "share_abs_shap": 0.04720315779908372
+    },
+    {
+      "direction_corr": 0.14906990561304911,
+      "feature": "rd_to_assets",
+      "feature_mean": 0.07821521163981421,
+      "feature_std": 1.2924659936369818,
+      "mean_abs_shap": 0.0019981415646731513,
+      "mean_shap": 0.000257218370529794,
+      "rank": 7,
+      "share_abs_shap": 0.04224688952980765
+    },
+    {
+      "direction_corr": -0.4794461002238609,
+      "feature": "log_me",
+      "feature_mean": 13.039229797380868,
+      "feature_std": 2.315610736389066,
+      "mean_abs_shap": 0.0017364997516973036,
+      "mean_shap": 0.0003346540188238778,
+      "rank": 8,
+      "share_abs_shap": 0.03671497279047626
+    },
+    {
+      "direction_corr": 0.16324033816707012,
+      "feature": "leverage",
+      "feature_mean": 0.22932869034671205,
+      "feature_std": 0.4220448182999552,
+      "mean_abs_shap": 0.0016132121241427136,
+      "mean_shap": 0.0002455192169272222,
+      "rank": 9,
+      "share_abs_shap": 0.03410829122507735
+    },
+    {
+      "direction_corr": -0.00479861513817616,
+      "feature": "profitability",
+      "feature_mean": 0.021073958269234576,
+      "feature_std": 2.3083914255222977,
+      "mean_abs_shap": 0.0015306467454508205,
+      "mean_shap": -0.0001930531869044057,
+      "rank": 10,
+      "share_abs_shap": 0.032362603885274815
+    }
+  ],
+  "train_rows": 300000
+}

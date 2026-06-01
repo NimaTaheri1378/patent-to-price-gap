@@ -431,6 +431,19 @@ def run_make_figures(root: str | None = None) -> dict:
             _save_all(fig, fig_dir, "walk_forward_calibration", outputs)
             plt.close(fig)
 
+    shap_path = paths.outputs / "tables" / "shap_feature_summary.parquet"
+    if shap_path.exists():
+        shap = pd.read_parquet(shap_path)
+        if not shap.empty and {"feature", "mean_abs_shap", "mean_shap"}.issubset(shap.columns):
+            use = shap.sort_values("mean_abs_shap").tail(20).copy()
+            colors = np.where(use["mean_shap"] >= 0, "#2f6f5e", "#b35c44")
+            fig, ax = plt.subplots(figsize=(8.2, 5.2), constrained_layout=True)
+            ax.barh(use["feature"].map(_pretty_label), use["mean_abs_shap"], color=colors)
+            ax.set_title("LightGBM TreeSHAP Feature Attribution")
+            ax.set_xlabel("Mean absolute SHAP contribution")
+            _save_all(fig, fig_dir, "shap_feature_summary", outputs)
+            plt.close(fig)
+
     emb_path = paths.processed / "patent_embeddings.parquet"
     if emb_path.exists():
         try:

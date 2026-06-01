@@ -29,6 +29,7 @@ Headline diagnostics:
 - Month-shuffled placebos put the negative WRDS innovation signal well outside the placebo range. Semantic signals are positive relative to placebo means, but their empirical placebo p-values remain too large for a strong anomaly claim.
 - Walk-forward model comparison is mixed. Elastic Net has a higher mean monthly rank IC than LightGBM by 0.0171, HAC t-statistic 1.22, while LightGBM has a higher annualized high-minus-low return by 10.2 percentage points, HAC t-statistic 1.56 in the opposite direction.
 - Walk-forward calibration is not monotonic enough for a clean pricing claim. LightGBM's top prediction decile has the highest realized return, about 14.0% annualized, but middle deciles are noisy; Elastic Net is flatter.
+- TreeSHAP-style LightGBM attribution on 50,000 held-out explanation rows shows that VIX, term spread, momentum, credit spread, reversal, value, R&D intensity, size, leverage, and profitability dominate the flexible model. Patent variables and patent-macro interactions contribute, but they are not the main drivers of the LightGBM score in this run.
 
 Interpretation: the semantic layer is empirically useful for cross-sectional ranking, and the grant-event layer remains promising. The monthly portfolio evidence is still not strong enough to claim a tradable patent underreaction anomaly.
 
@@ -40,7 +41,7 @@ The proposal-grade enrichment/modeling path now includes:
 - a GPU patent-set encoder over active patent portfolios,
 - strict annual walk-forward Elastic Net and Optuna-LightGBM horse races,
 - IBES attention controls and VIX state interactions,
-- factor-alpha, transaction-cost, state-dependent, event-heterogeneity, robustness, capacity, bootstrap, placebo, calibration, and Fama-MacBeth horse-race diagnostics,
+- factor-alpha, transaction-cost, state-dependent, event-heterogeneity, robustness, capacity, bootstrap, placebo, calibration, TreeSHAP-style interpretability, and Fama-MacBeth horse-race diagnostics,
 - expanded static figure pack.
 
 ![Strict walk-forward rank IC](figures/walk_forward_rank_ic.png)
@@ -58,6 +59,8 @@ The proposal-grade enrichment/modeling path now includes:
 ![Walk-forward model comparison](figures/model_comparison.png)
 
 ![Walk-forward calibration](figures/walk_forward_calibration.png)
+
+![LightGBM TreeSHAP feature attribution](figures/shap_feature_summary.png)
 
 ![Signal rank IC](figures/signal_rank_ic.png)
 
