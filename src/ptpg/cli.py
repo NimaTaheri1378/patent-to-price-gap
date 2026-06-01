@@ -31,6 +31,7 @@ from .interpretability import run_model_interpretability
 from .model_selection import run_model_selection_diagnostics
 from .beta_neutral import run_beta_neutral_diagnostics
 from .pricing_errors import run_pricing_error_diagnostics
+from .channel_diagnostics import run_channel_diagnostics
 from .odp_download import run_download_odp_product
 from .viz.figures import run_make_figures
 
@@ -164,6 +165,9 @@ def main() -> None:
     beta_neutral.add_argument("--cost-bps", type=float, default=10.0)
     pricing = sub.add_parser("pricing-error-diagnostics", parents=[root_parent], help="Run French test-asset pricing-error diagnostics")
     pricing.add_argument("--min-months", type=int, default=60)
+    channel = sub.add_parser("channel-diagnostics", parents=[root_parent], help="Run attention and intangibility channel diagnostics")
+    channel.add_argument("--min-month-obs", type=int, default=40)
+    channel.add_argument("--quantiles", type=int, default=5)
     ident = sub.add_parser("identification-diagnostics", parents=[root_parent], help="Run queue-timing and event pre-trend identification diagnostics")
     ident.add_argument("--min-month-obs", type=int, default=40)
     event_val = sub.add_parser("event-validation", parents=[root_parent], help="Run fake grant-date and within-firm event validation diagnostics")
@@ -292,6 +296,8 @@ def main() -> None:
         )
     elif args.cmd == "pricing-error-diagnostics":
         _print(run_pricing_error_diagnostics(root, min_months=args.min_months))
+    elif args.cmd == "channel-diagnostics":
+        _print(run_channel_diagnostics(root, min_month_obs=args.min_month_obs, quantiles=args.quantiles))
     elif args.cmd == "identification-diagnostics":
         from .identification import run_identification_diagnostics
 

@@ -52,6 +52,12 @@ def _pretty_label(value: str) -> str:
         "nonmicrocap": "Nonmicrocap",
         "liquid_price5": "Liquid, price >= 5",
         "high_rd": "High R&D",
+        "low_analyst_coverage": "Low analyst coverage",
+        "high_analyst_dispersion": "High analyst dispersion",
+        "high_intangible_gap": "High patent-accounting gap",
+        "signal_x_channel": "Signal x channel",
+        "channel_z": "Channel",
+        "signal_z": "Signal",
         "patent_active": "Patent-active",
         "industry_neutral": "Industry neutral",
         "delay_1m": "Delay 1m",
@@ -638,6 +644,62 @@ def run_make_figures(root: str | None = None) -> dict:
                 cbar = fig.colorbar(im, ax=axes[1], fraction=0.035, pad=0.02)
                 cbar.set_label("Annualized alpha")
                 _save_all(fig, fig_dir, "pricing_error_diagnostics", outputs)
+                plt.close(fig)
+
+    channel_spread_path = paths.outputs / "tables" / "channel_spread_summary.parquet"
+    channel_interaction_path = paths.outputs / "tables" / "channel_interaction_summary.parquet"
+    if channel_spread_path.exists():
+        channel_spread = pd.read_parquet(channel_spread_path)
+        channel_inter = pd.read_parquet(channel_interaction_path) if channel_interaction_path.exists() else pd.DataFrame()
+        if not channel_spread.empty and {"signal_label", "channel_label", "diff_annualized"}.issubset(channel_spread.columns):
+            spread = channel_spread.copy()
+            spread["diff_annualized"] = pd.to_numeric(spread["diff_annualized"], errors="coerce")
+            spread["diff_tstat_hac"] = pd.to_numeric(spread.get("diff_tstat_hac", np.nan), errors="coerce")
+            spread = spread.dropna(subset=["diff_annualized"])
+            if not spread.empty:
+                keep = spread.assign(abs_effect=spread["diff_annualized"].abs()).sort_values("abs_effect").tail(12).sort_values("diff_annualized")
+                fig, axes = plt.subplots(1, 2, figsize=(13.0, 5.8), constrained_layout=True)
+                labels = (keep["signal_label"].astype(str) + " / " + keep["channel_label"].astype(str)).map(lambda x: _wrap_axis_label(x, width=35))
+                colors = np.where(keep["diff_annualized"] >= 0, "#2f6f5e", "#b35c44")
+                axes[0].barh(labels, keep["diff_annualized"], color=colors)
+                axes[0].axvline(0, color="black", lw=0.8)
+                axes[0].set_title("Attention and Intangibility Channel Spreads")
+                axes[0].set_xlabel("High-channel minus low-channel H-L return")
+                xmin, xmax = axes[0].get_xlim()
+                span = xmax - xmin if xmax > xmin else 1.0
+                axes[0].set_xlim(xmin - 0.14 * span, xmax + 0.14 * span)
+                xmin, xmax = axes[0].get_xlim()
+                span = xmax - xmin if xmax > xmin else 1.0
+                for y, row in enumerate(keep.itertuples(index=False)):
+                    val = float(row.diff_annualized)
+                    tstat = getattr(row, "diff_tstat_hac", np.nan)
+                    if pd.notna(tstat):
+                        axes[0].text(val + (0.015 * span if val >= 0 else -0.015 * span), y, f"t={tstat:.2f}", va="center", ha="left" if val >= 0 else "right", fontsize=8)
+                if not channel_inter.empty and {"signal_label", "channel_label", "term", "annualized_coef"}.issubset(channel_inter.columns):
+                    inter = channel_inter[channel_inter["term"].astype(str).eq("signal_x_channel")].copy()
+                    inter["annualized_coef"] = pd.to_numeric(inter["annualized_coef"], errors="coerce")
+                    inter = inter.dropna(subset=["annualized_coef"])
+                    if not inter.empty:
+                        inter["row"] = inter["signal_label"].astype(str).map(lambda x: _wrap_axis_label(x, width=18))
+                        inter["col"] = inter["channel_label"].astype(str).map(lambda x: _wrap_axis_label(x, width=16))
+                        row_order = inter.groupby("row")["annualized_coef"].mean().abs().sort_values().tail(7).index
+                        pivot = inter[inter["row"].isin(row_order)].pivot_table(index="row", columns="col", values="annualized_coef", aggfunc="mean")
+                        values = pivot.to_numpy(dtype=float)
+                        vmax = float(np.nanmax(np.abs(values))) if np.isfinite(values).any() else 0.01
+                        vmax = max(vmax, 0.01)
+                        im = axes[1].imshow(values, aspect="auto", cmap="RdBu", vmin=-vmax, vmax=vmax)
+                        axes[1].set_xticks(range(len(pivot.columns)))
+                        axes[1].set_xticklabels(pivot.columns, rotation=25, ha="right")
+                        axes[1].set_yticks(range(len(pivot.index)))
+                        axes[1].set_yticklabels(pivot.index)
+                        axes[1].set_title("Fama-MacBeth Interaction Slopes")
+                        cbar = fig.colorbar(im, ax=axes[1], fraction=0.045, pad=0.02)
+                        cbar.set_label("Annualized coefficient")
+                    else:
+                        axes[1].axis("off")
+                else:
+                    axes[1].axis("off")
+                _save_all(fig, fig_dir, "channel_diagnostics", outputs)
                 plt.close(fig)
 
     dm_path = paths.outputs / "tables" / "dm_loss_comparison.parquet"

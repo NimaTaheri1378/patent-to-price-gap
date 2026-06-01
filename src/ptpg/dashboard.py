@@ -324,6 +324,34 @@ def _pricing_error_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Pricing Errors</h2>{_fig_html(fig, include_js, "ptpg-pricing-errors")}</section>'
 
 
+def _channel_diagnostics_card(paths, include_js: bool) -> str:
+    spreads = _read_table(paths, "channel_spread_summary")
+    if spreads.empty or not {"signal_label", "channel_label", "diff_annualized", "diff_tstat_hac"}.issubset(spreads.columns):
+        return _empty_card("Attention Channels", "No attention or intangibility channel diagnostics found.")
+    use = spreads.copy()
+    use["diff_annualized"] = pd.to_numeric(use["diff_annualized"], errors="coerce")
+    use["diff_tstat_hac"] = pd.to_numeric(use["diff_tstat_hac"], errors="coerce")
+    use = use.dropna(subset=["diff_annualized"])
+    if use.empty:
+        return _empty_card("Attention Channels", "Channel diagnostics had no plottable rows.")
+    use["importance"] = use["diff_annualized"].abs()
+    use = use.sort_values("importance").tail(10).sort_values("diff_annualized")
+    use["plot_label"] = use["signal_label"].astype(str) + " / " + use["channel_label"].astype(str)
+    fig = go.Figure(
+        go.Bar(
+            x=use["diff_annualized"],
+            y=use["plot_label"],
+            orientation="h",
+            marker_color=_bar_colors(use["diff_annualized"]),
+            customdata=np.column_stack([use["diff_tstat_hac"].fillna(np.nan), pd.to_numeric(use.get("n_months", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan)]),
+            hovertemplate="%{y}<br>High-channel minus low-channel spread: %{x:.2%}<br>t-stat: %{customdata[0]:.2f}<br>Months: %{customdata[1]:.0f}<extra></extra>",
+        )
+    )
+    fig.update_layout(title="Patent-Signal Channel Spreads", xaxis_title="Annualized difference in H-L return", yaxis_title="", height=500, margin=dict(l=250, r=30, t=55, b=45))
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Attention Channels</h2>{_fig_html(fig, include_js, "ptpg-channel-diagnostics")}</section>'
+
+
 def _model_selection_card(paths, include_js: bool) -> str:
     dm = _read_table(paths, "dm_loss_comparison")
     reality = _read_table(paths, "reality_check_strategies")
@@ -818,6 +846,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _risk_diagnostics_card(paths, include_js=False),
         _factor_exposure_card(paths, include_js=False),
         _pricing_error_card(paths, include_js=False),
+        _channel_diagnostics_card(paths, include_js=False),
         _model_selection_card(paths, include_js=False),
         _beta_neutral_card(paths, include_js=False),
         _feature_ablation_card(paths, include_js=False),

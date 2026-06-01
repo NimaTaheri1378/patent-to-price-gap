@@ -1,0 +1,189 @@
+{
+  "channels": {
+    "high_analyst_dispersion": "High analyst dispersion",
+    "high_intangible_gap": "High patent-accounting gap",
+    "high_rd": "High R&D intensity",
+    "low_analyst_coverage": "Low analyst coverage"
+  },
+  "command": "channel-diagnostics",
+  "created_utc": "2026-06-01T09:32:44+00:00",
+  "git_sha": null,
+  "min_month_obs": 40,
+  "outputs": {
+    "channel_interaction_monthly": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/channel_interaction_monthly.parquet",
+    "channel_interaction_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/channel_interaction_summary.parquet",
+    "channel_sort_monthly": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/channel_sort_monthly.parquet",
+    "channel_sort_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/channel_sort_summary.parquet",
+    "channel_spread_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/channel_spread_summary.parquet"
+  },
+  "panel_rows": 765936,
+  "pid": 1495278,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "quantiles": 5,
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "rows": {
+    "channel_interaction_monthly": 12148,
+    "channel_interaction_summary": 128,
+    "channel_sort_monthly": 6023,
+    "channel_sort_summary": 64,
+    "channel_spread_summary": 32
+  },
+  "signals": [
+    "novelty_self",
+    "novelty_market",
+    "crowding_local",
+    "obsolescence_hazard",
+    "embedding_grant_value",
+    "innovation_signal",
+    "innovation_signal_wrds_proxy",
+    "patent_set_pred"
+  ],
+  "status": "ok",
+  "top_spreads": [
+    {
+      "channel": "high_rd",
+      "channel_label": "High R&D intensity",
+      "diff_annualized": 0.13073659158936232,
+      "diff_monthly": 0.010894715965780193,
+      "diff_tstat_hac": 1.3998508372073815,
+      "mean_high_bucket": 0.03532619543537359,
+      "mean_low_bucket": -0.09541039615398872,
+      "n_months": 25,
+      "signal": "patent_set_pred",
+      "signal_label": "Patent-set encoder"
+    },
+    {
+      "channel": "high_intangible_gap",
+      "channel_label": "High patent-accounting gap",
+      "diff_annualized": -0.11376201545147036,
+      "diff_monthly": -0.009480167954289196,
+      "diff_tstat_hac": -2.095567101605576,
+      "mean_high_bucket": -0.12617737761475126,
+      "mean_low_bucket": -0.01889687828041726,
+      "n_months": 102,
+      "signal": "innovation_signal",
+      "signal_label": "Innovation signal"
+    },
+    {
+      "channel": "low_analyst_coverage",
+      "channel_label": "Low analyst coverage",
+      "diff_annualized": 0.10765218430536122,
+      "diff_monthly": 0.008971015358780102,
+      "diff_tstat_hac": 1.4770150017565842,
+      "mean_high_bucket": -0.00597432420483474,
+      "mean_low_bucket": -0.11362650851019594,
+      "n_months": 25,
+      "signal": "patent_set_pred",
+      "signal_label": "Patent-set encoder"
+    },
+    {
+      "channel": "high_analyst_dispersion",
+      "channel_label": "High analyst dispersion",
+      "diff_annualized": 0.05877201875386147,
+      "diff_monthly": 0.004897668229488456,
+      "diff_tstat_hac": 3.2481115723490954,
+      "mean_high_bucket": 0.06389089185588602,
+      "mean_low_bucket": 0.005118873102024534,
+      "n_months": 106,
+      "signal": "novelty_self",
+      "signal_label": "Self novelty"
+    },
+    {
+      "channel": "low_analyst_coverage",
+      "channel_label": "Low analyst coverage",
+      "diff_annualized": -0.05799876820464338,
+      "diff_monthly": -0.004833230683720282,
+      "diff_tstat_hac": -1.6320124953002577,
+      "mean_high_bucket": -0.006835025213844927,
+      "mean_low_bucket": 0.05116374299079848,
+      "n_months": 107,
+      "signal": "embedding_grant_value",
+      "signal_label": "Embedding grant value"
+    },
+    {
+      "channel": "high_analyst_dispersion",
+      "channel_label": "High analyst dispersion",
+      "diff_annualized": 0.056435636527845875,
+      "diff_monthly": 0.004702969710653823,
+      "diff_tstat_hac": 2.9189782158530146,
+      "mean_high_bucket": 0.06466527003101484,
+      "mean_low_bucket": 0.008229633503168944,
+      "n_months": 107,
+      "signal": "novelty_market",
+      "signal_label": "Market novelty"
+    },
+    {
+      "channel": "high_analyst_dispersion",
+      "channel_label": "High analyst dispersion",
+      "diff_annualized": 0.05596898007824168,
+      "diff_monthly": 0.004664081673186806,
+      "diff_tstat_hac": 2.956076033936901,
+      "mean_high_bucket": 0.06497002758463238,
+      "mean_low_bucket": 0.009001047506390726,
+      "n_months": 106,
+      "signal": "obsolescence_hazard",
+      "signal_label": "Obsolescence hazard"
+    },
+    {
+      "channel": "high_analyst_dispersion",
+      "channel_label": "High analyst dispersion",
+      "diff_annualized": -0.055696671728305114,
+      "diff_monthly": -0.004641389310692093,
+      "diff_tstat_hac": -2.1406327753131644,
+      "mean_high_bucket": -0.0791438907786425,
+      "mean_low_bucket": -0.023447219050337337,
+      "n_months": 107,
+      "signal": "innovation_signal",
+      "signal_label": "Innovation signal"
+    },
+    {
+      "channel": "high_analyst_dispersion",
+      "channel_label": "High analyst dispersion",
+      "diff_annualized": 0.05389588692738585,
+      "diff_monthly": 0.004491323910615488,
+      "diff_tstat_hac": 2.796812504911148,
+      "mean_high_bucket": 0.06435857470328861,
+      "mean_low_bucket": 0.010462687775902748,
+      "n_months": 107,
+      "signal": "crowding_local",
+      "signal_label": "Local crowding"
+    },
+    {
+      "channel": "low_analyst_coverage",
+      "channel_label": "Low analyst coverage",
+      "diff_annualized": -0.05156721172082669,
+      "diff_monthly": -0.004297267643402224,
+      "diff_tstat_hac": -1.5382247664606545,
+      "mean_high_bucket": 0.0029781278673686393,
+      "mean_low_bucket": 0.054545339588195366,
+      "n_months": 107,
+      "signal": "crowding_local",
+      "signal_label": "Local crowding"
+    },
+    {
+      "channel": "low_analyst_coverage",
+      "channel_label": "Low analyst coverage",
+      "diff_annualized": -0.050276380257098574,
+      "diff_monthly": -0.0041896983547582145,
+      "diff_tstat_hac": -2.1328789622641335,
+      "mean_high_bucket": -0.08148554849374465,
+      "mean_low_bucket": -0.03120916823664605,
+      "n_months": 107,
+      "signal": "innovation_signal",
+      "signal_label": "Innovation signal"
+    },
+    {
+      "channel": "low_analyst_coverage",
+      "channel_label": "Low analyst coverage",
+      "diff_annualized": -0.04983573368073366,
+      "diff_monthly": -0.004152977806727805,
+      "diff_tstat_hac": -2.1668862337024666,
+      "mean_high_bucket": -0.0547651249429069,
+      "mean_low_bucket": -0.004929391262173247,
+      "n_months": 101,
+      "signal": "innovation_signal_wrds_proxy",
+      "signal_label": "WRDS patent-value proxy"
+    }
+  ]
+}
