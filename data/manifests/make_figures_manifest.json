@@ -1,6 +1,6 @@
 {
   "command": "make-figures",
-  "created_utc": "2026-06-01T08:42:42+00:00",
+  "created_utc": "2026-06-01T09:01:15+00:00",
   "figures": [
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/decile_long_short.png",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/decile_long_short.svg",
@@ -62,6 +62,9 @@
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/model_selection_diagnostics.png",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/model_selection_diagnostics.svg",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/model_selection_diagnostics.pdf",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/beta_neutral_diagnostics.png",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/beta_neutral_diagnostics.svg",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/beta_neutral_diagnostics.pdf",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/feature_ablation_rank_ic.png",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/feature_ablation_rank_ic.svg",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/feature_ablation_rank_ic.pdf",
@@ -115,7 +118,7 @@
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/patent_citation_map.pdf"
   ],
   "git_sha": null,
-  "pid": 1492849,
+  "pid": 1493872,
   "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
   "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
   "root": "/scratch/nt612/Github/Patent-to-Price Gap"

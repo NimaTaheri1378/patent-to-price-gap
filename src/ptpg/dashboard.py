@@ -341,6 +341,56 @@ def _model_selection_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Model Selection</h2>{_fig_html(fig, include_js, "ptpg-model-selection")}</section>'
 
 
+def _beta_neutral_card(paths, include_js: bool) -> str:
+    summary = _read_table(paths, "beta_neutral_summary")
+    required = {"strategy_label", "mean_net_beta_hedged_annualized", "mean_raw_hl_annualized", "net_beta_hedged_tstat_hac"}
+    if summary.empty or not required.issubset(summary.columns):
+        return _empty_card("Beta-Neutral Portfolios", "No beta-neutral portfolio diagnostics found.")
+    use = summary.copy()
+    use["mean_net_beta_hedged_annualized"] = pd.to_numeric(use["mean_net_beta_hedged_annualized"], errors="coerce")
+    use["mean_raw_hl_annualized"] = pd.to_numeric(use["mean_raw_hl_annualized"], errors="coerce")
+    use = use.dropna(subset=["mean_net_beta_hedged_annualized"]).sort_values("mean_net_beta_hedged_annualized").tail(8)
+    use["plot_label"] = use["strategy_label"].map(_compact_model_selection_label)
+    custom = np.column_stack(
+        [
+            pd.to_numeric(use["net_beta_hedged_tstat_hac"], errors="coerce").fillna(np.nan),
+            pd.to_numeric(use.get("mean_beta_spread", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan),
+            pd.to_numeric(use.get("mean_turnover", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan),
+        ]
+    )
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            name="Net beta-hedged",
+            x=use["mean_net_beta_hedged_annualized"],
+            y=use["plot_label"],
+            orientation="h",
+            marker_color=_bar_colors(use["mean_net_beta_hedged_annualized"]),
+            customdata=custom,
+            hovertemplate="%{y}<br>Net beta-hedged: %{x:.2%}<br>t-stat: %{customdata[0]:.2f}<br>Beta spread: %{customdata[1]:.2f}<br>Turnover: %{customdata[2]:.2f}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            name="Raw H-L",
+            x=use["mean_raw_hl_annualized"],
+            y=use["plot_label"],
+            mode="markers",
+            marker=dict(color="#455a64", symbol="diamond", size=8),
+        )
+    )
+    fig.update_layout(
+        title="Ex Ante Market-Beta-Hedged Long-Short Returns",
+        xaxis_title="Annualized return",
+        yaxis_title="",
+        height=430,
+        margin=dict(l=215, r=30, t=55, b=55),
+        yaxis=dict(tickfont=dict(size=10), automargin=True),
+    )
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Beta-Neutral Portfolios</h2>{_fig_html(fig, include_js, "ptpg-beta-neutral")}</section>'
+
+
 def _feature_ablation_card(paths, include_js: bool) -> str:
     summary = _read_table(paths, "feature_ablation_summary")
     required = {"model", "feature_group", "mean_monthly_rank_ic", "annualized_high_low"}
@@ -729,6 +779,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _risk_diagnostics_card(paths, include_js=False),
         _factor_exposure_card(paths, include_js=False),
         _model_selection_card(paths, include_js=False),
+        _beta_neutral_card(paths, include_js=False),
         _feature_ablation_card(paths, include_js=False),
         _feature_ablation_economics_card(paths, include_js=False),
         _portfolio_sleeves_card(paths, include_js=False),

@@ -31,6 +31,7 @@ Headline diagnostics:
 - Portfolio-risk diagnostics now consolidate 34 gross and net return streams from 2,667 monthly or event-window observations. The best 10 bps net risk-adjusted stream is LightGBM semantic patent-plus-controls, with 11.84% annualized net return, net Sharpe 0.98, net Sortino 1.81, maximum drawdown -11.34%, and HAC t-statistic 2.75. WRDS patent-plus-controls is next at 10.51% annualized net, net Sharpe 0.82, and maximum drawdown -12.23%. The broad implemented LightGBM sleeve is still positive after costs but carries a lower net Sharpe of 0.54 and maximum drawdown -24.31%.
 - Factor-exposure diagnostics decompose 936 monthly portfolio observations into 112 CAPM/FF3/FF5/FF5 plus momentum regressions and 420 factor loadings. The LightGBM semantic patent-plus-controls stream has 15.55% FF5 plus momentum net alpha with HAC t-statistic 3.03; its realized 11.84% net return combines positive alpha with a -3.71% annualized factor contribution. WRDS patent-plus-controls has 15.02% net alpha with t-statistic 2.89. The broad walk-forward LightGBM stream has 11.75% net alpha with t-statistic 2.41 and low FF5 plus momentum R2 of 9.5%, so the main positive LightGBM portfolio evidence is not simply a standard-factor loading.
 - Model-selection diagnostics add 58 Diebold-Mariano loss-comparison cells and a block-bootstrap Reality Check over 14 monthly net return streams. Elastic Net variants beat LightGBM variants on absolute-error forecast loss, with the largest HAC t-statistics around 2.6 to 2.8, even though LightGBM has stronger portfolio economics. The best net-return stream remains LightGBM semantic patent-plus-controls at 11.84% annualized; the Reality Check p-value is 0.095 and the SPA-style max-t p-value is 0.066, so multiple-testing adjustment weakens but does not erase the economic evidence.
+- Beta-neutral diagnostics estimate ex ante rolling market betas for 520,117 firm-months and evaluate 590 strategy-month portfolio observations. The raw LightGBM full-feature high-minus-low spread is 13.61% annualized with HAC t-statistic 2.74, but after market-beta hedging and 10 bps one-way turnover costs it falls to 5.49% with t-statistic 1.10. Semantic-patent LightGBM falls from 12.44% raw to 3.16% net beta-hedged, with t-statistic 0.59. The sign remains positive for LightGBM, but this layer makes clear that beta exposure and turnover explain a material part of the raw portfolio evidence.
 - Robustness diagnostics cover 32 signal-specification cells and 3,024 signal-month cells. Self novelty and obsolescence hazard are positive in the all-stock, nonmicrocap, liquid-price, and delayed specifications, but the effects disappear after within-industry neutralization and among patent-active firms.
 - The WRDS innovation signal is consistently negative across the main robustness screens: -5.6% annualized in all stocks, -4.9% excluding microcaps, -4.2% in the liquid price-at-least-5 screen, and nearly zero after industry neutralization.
 - Capacity diagnostics split signals into monthly dollar-volume terciles. The walk-forward LightGBM spread is strongest in low-liquidity stocks at 14.6% annualized, while self novelty and obsolescence hazard are small and positive only in the low- and high-liquidity buckets.
@@ -64,6 +65,7 @@ The proposal-grade enrichment/modeling path now includes:
 - portfolio Sharpe, Sortino, drawdown, and tail-risk diagnostics,
 - factor exposure and alpha decomposition diagnostics,
 - Diebold-Mariano and Reality Check model-selection diagnostics,
+- ex ante market-beta-hedged long-short diagnostics,
 - expanded static figure pack and interactive dashboard.
 
 ![Strict walk-forward rank IC](figures/walk_forward_rank_ic.png)
@@ -97,6 +99,8 @@ The proposal-grade enrichment/modeling path now includes:
 ![Factor exposure loadings](figures/factor_exposure_loadings.png)
 
 ![Model-selection diagnostics](figures/model_selection_diagnostics.png)
+
+![Beta-neutral diagnostics](figures/beta_neutral_diagnostics.png)
 
 ![Portfolio sleeve summary](figures/portfolio_sleeve_summary.png)
 

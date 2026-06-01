@@ -648,6 +648,35 @@ def run_make_figures(root: str | None = None) -> dict:
             _save_all(fig, fig_dir, "model_selection_diagnostics", outputs)
             plt.close(fig)
 
+    beta_neutral_path = paths.outputs / "tables" / "beta_neutral_summary.parquet"
+    if beta_neutral_path.exists():
+        beta_neutral = pd.read_parquet(beta_neutral_path)
+        required = {"strategy_label", "mean_net_beta_hedged_annualized", "mean_raw_hl_annualized", "mean_beta_spread"}
+        if not beta_neutral.empty and required.issubset(beta_neutral.columns):
+            use = beta_neutral.copy()
+            use["mean_net_beta_hedged_annualized"] = pd.to_numeric(use["mean_net_beta_hedged_annualized"], errors="coerce")
+            use["mean_raw_hl_annualized"] = pd.to_numeric(use["mean_raw_hl_annualized"], errors="coerce")
+            use["mean_beta_spread"] = pd.to_numeric(use["mean_beta_spread"], errors="coerce")
+            use = use.dropna(subset=["mean_net_beta_hedged_annualized"]).sort_values("mean_net_beta_hedged_annualized").tail(8)
+            if not use.empty:
+                use["plot_label"] = use["strategy_label"].map(_compact_model_selection_label).map(lambda label: _wrap_axis_label(label, width=30))
+                fig, axes = plt.subplots(1, 2, figsize=(12.8, 5.6), constrained_layout=True)
+                colors = np.where(use["mean_net_beta_hedged_annualized"] >= 0, "#2f6f5e", "#b35c44")
+                axes[0].barh(use["plot_label"], use["mean_net_beta_hedged_annualized"], color=colors)
+                axes[0].scatter(use["mean_raw_hl_annualized"], np.arange(len(use)), color="#455a64", s=24, marker="D", label="Raw H-L")
+                axes[0].axvline(0, color="black", lw=0.8)
+                axes[0].set_title("Market-Beta-Hedged Returns")
+                axes[0].set_xlabel("Annualized net return")
+                axes[0].tick_params(axis="y", labelsize=8)
+                axes[0].legend(frameon=False, fontsize=8, loc="lower right")
+                axes[1].barh(use["plot_label"], use["mean_beta_spread"], color=np.where(use["mean_beta_spread"] >= 0, "#2f6f5e", "#b35c44"))
+                axes[1].axvline(0, color="black", lw=0.8)
+                axes[1].set_title("Ex Ante Beta Spread")
+                axes[1].set_xlabel("Long beta minus short beta")
+                axes[1].tick_params(axis="y", labelsize=8)
+                _save_all(fig, fig_dir, "beta_neutral_diagnostics", outputs)
+                plt.close(fig)
+
     ablation_path = paths.outputs / "tables" / "feature_ablation_summary.parquet"
     if ablation_path.exists():
         ablation = pd.read_parquet(ablation_path)

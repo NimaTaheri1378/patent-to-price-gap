@@ -29,6 +29,7 @@ from .robustness import run_robustness_diagnostics
 from .statistical_validation import run_statistical_validation
 from .interpretability import run_model_interpretability
 from .model_selection import run_model_selection_diagnostics
+from .beta_neutral import run_beta_neutral_diagnostics
 from .odp_download import run_download_odp_product
 from .viz.figures import run_make_figures
 
@@ -152,6 +153,11 @@ def main() -> None:
     model_select.add_argument("--min-months", type=int, default=24)
     model_select.add_argument("--block-length", type=int, default=6)
     model_select.add_argument("--n-bootstrap", type=int, default=1000)
+    beta_neutral = sub.add_parser("beta-neutral-diagnostics", parents=[root_parent], help="Run ex ante market-beta-hedged portfolio diagnostics")
+    beta_neutral.add_argument("--beta-window", type=int, default=36)
+    beta_neutral.add_argument("--beta-min-periods", type=int, default=24)
+    beta_neutral.add_argument("--min-month-obs", type=int, default=200)
+    beta_neutral.add_argument("--cost-bps", type=float, default=10.0)
     ident = sub.add_parser("identification-diagnostics", parents=[root_parent], help="Run queue-timing and event pre-trend identification diagnostics")
     ident.add_argument("--min-month-obs", type=int, default=40)
     event_val = sub.add_parser("event-validation", parents=[root_parent], help="Run fake grant-date and within-firm event validation diagnostics")
@@ -266,6 +272,16 @@ def main() -> None:
         )
     elif args.cmd == "model-selection-diagnostics":
         _print(run_model_selection_diagnostics(root, min_months=args.min_months, block_length=args.block_length, n_bootstrap=args.n_bootstrap))
+    elif args.cmd == "beta-neutral-diagnostics":
+        _print(
+            run_beta_neutral_diagnostics(
+                root,
+                beta_window=args.beta_window,
+                beta_min_periods=args.beta_min_periods,
+                min_month_obs=args.min_month_obs,
+                cost_bps=args.cost_bps,
+            )
+        )
     elif args.cmd == "identification-diagnostics":
         from .identification import run_identification_diagnostics
 
