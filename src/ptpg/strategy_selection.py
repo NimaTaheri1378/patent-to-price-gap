@@ -185,21 +185,49 @@ def _trade_participation(current: dict[str, float], previous: dict[str, float] |
     return float(np.nanquantile(parts, 0.95))
 
 
-def _strategy_key(source: str, model: str, feature_group: str, filter_name: str, quantiles: int) -> str:
-    return f"{source}:{model}:{feature_group}:{filter_name}:q{quantiles}"
+def _strategy_key(source: str, model: str, feature_group: str, filter_name: str, quantiles: int, rebalance_months: int) -> str:
+    return f"{source}:{model}:{feature_group}:{filter_name}:q{quantiles}:r{rebalance_months}"
 
 
-def _strategy_label(model: str, feature_group: str, filter_name: str, quantiles: int) -> str:
+def _strategy_label(model: str, feature_group: str, filter_name: str, quantiles: int, rebalance_months: int) -> str:
     model_label = {"lightgbm": "LightGBM", "elastic_net": "Elastic Net"}.get(str(model), str(model).replace("_", " ").title())
     group_label = str(feature_group).replace("_", " ")
     filter_label = FILTER_LABELS.get(filter_name, filter_name.replace("_", " "))
-    return f"{model_label} / {group_label} / {filter_label} / Q{quantiles}"
+    cadence = "monthly" if int(rebalance_months) == 1 else f"{int(rebalance_months)}m rebalance"
+    return f"{model_label} / {group_label} / {filter_label} / Q{quantiles} / {cadence}"
+
+
+def _weighted_leg_return(frame: pd.DataFrame, weights: dict[str, float], column: str) -> float:
+    if frame.empty or not weights:
+        return 0.0
+    values = pd.to_numeric(frame.groupby("permno", sort=False)[column].mean(), errors="coerce")
+    total = 0.0
+    for permno, weight in weights.items():
+        value = values.get(permno)
+        if pd.notna(value):
+            total += float(weight) * float(value)
+    return float(total)
+
+
+def _weighted_beta_spread(month_data: pd.DataFrame, weights: dict[str, float]) -> float | None:
+    if "formation_beta" not in month_data.columns or not weights:
+        return None
+    betas = pd.to_numeric(month_data.groupby("permno", sort=False)["formation_beta"].mean(), errors="coerce")
+    spread = 0.0
+    observed = 0
+    for permno, weight in weights.items():
+        beta = betas.get(permno)
+        if pd.notna(beta):
+            spread += float(weight) * float(beta)
+            observed += 1
+    return float(spread) if observed else None
 
 
 def _candidate_returns(
     data: pd.DataFrame,
     min_month_obs: int,
     quantiles_grid: list[int],
+    rebalance_grid: list[int],
     cost_bps: float,
     aum_millions: float,
 ) -> pd.DataFrame:
@@ -216,66 +244,92 @@ def _candidate_returns(
             if candidate.empty:
                 continue
             for quantiles in quantiles_grid:
-                previous_weights: dict[str, float] | None = None
-                key = _strategy_key(str(source), str(model), str(feature_group), filter_name, int(quantiles))
-                label = _strategy_label(str(model), str(feature_group), filter_name, int(quantiles))
-                for month, month_data in candidate.groupby("month", sort=True):
-                    month_data = month_data.dropna(subset=["prediction", "excess_next_ret"]).copy()
-                    if len(month_data) < int(min_month_obs) or month_data["prediction"].nunique(dropna=True) < int(quantiles):
-                        continue
-                    try:
-                        month_data["bucket"] = pd.qcut(month_data["prediction"].rank(method="first"), int(quantiles), labels=False) + 1
-                    except ValueError:
-                        continue
-                    long_leg = month_data[month_data["bucket"].eq(int(quantiles))]
-                    short_leg = month_data[month_data["bucket"].eq(1)]
-                    if long_leg.empty or short_leg.empty:
-                        continue
-                    long_w = 1.0 / len(long_leg)
-                    short_w = -1.0 / len(short_leg)
-                    weights = {str(row.permno): long_w for row in long_leg.itertuples(index=False)}
-                    weights.update({str(row.permno): short_w for row in short_leg.itertuples(index=False)})
-                    adv = {}
-                    if "dollar_volume" in month_data.columns:
-                        dv = pd.to_numeric(month_data.set_index("permno")["dollar_volume"], errors="coerce") / 21.0
-                        adv = {str(k): float(v) for k, v in dv.dropna().items() if np.isfinite(v) and v > 0}
-                    turnover = _weight_turnover(weights, previous_weights)
-                    participation = _trade_participation(weights, previous_weights, adv=adv, aum=aum)
-                    previous_weights = weights
-                    raw = float(long_leg["excess_next_ret"].mean() - short_leg["excess_next_ret"].mean())
-                    beta_spread = None
-                    beta_hedged = raw
-                    if "formation_beta" in month_data.columns and "next_mktrf" in month_data.columns:
-                        beta_high = pd.to_numeric(long_leg["formation_beta"], errors="coerce").mean()
-                        beta_low = pd.to_numeric(short_leg["formation_beta"], errors="coerce").mean()
-                        next_mktrf = pd.to_numeric(month_data["next_mktrf"], errors="coerce").dropna()
-                        if pd.notna(beta_high) and pd.notna(beta_low) and not next_mktrf.empty:
-                            beta_spread = float(beta_high - beta_low)
-                            beta_hedged = float(raw - beta_spread * float(next_mktrf.iloc[0]))
-                    rows.append(
-                        {
-                            "strategy": key,
-                            "strategy_label": label,
-                            "source": str(source),
-                            "model": str(model),
-                            "feature_group": str(feature_group),
-                            "filter": filter_name,
-                            "filter_label": FILTER_LABELS.get(filter_name, filter_name),
-                            "quantiles": int(quantiles),
-                            "month": pd.Timestamp(month),
-                            "n_obs": int(len(month_data)),
-                            "n_long": int(len(long_leg)),
-                            "n_short": int(len(short_leg)),
-                            "raw_high_low": raw,
-                            "beta_spread": beta_spread,
-                            "beta_hedged": beta_hedged,
-                            "turnover": turnover,
-                            "cost_bps_one_way": float(cost_bps),
-                            "cost_drag": float(turnover * one_way_cost),
-                            "net_beta_hedged": float(beta_hedged - turnover * one_way_cost),
-                            "p95_participation_at_aum": participation,
-                        }
-                    )
+                for rebalance_months in rebalance_grid:
+                    previous_weights: dict[str, float] | None = None
+                    current_weights: dict[str, float] | None = None
+                    months_since_rebalance = int(rebalance_months)
+                    key = _strategy_key(str(source), str(model), str(feature_group), filter_name, int(quantiles), int(rebalance_months))
+                    label = _strategy_label(str(model), str(feature_group), filter_name, int(quantiles), int(rebalance_months))
+                    for month, month_data in candidate.groupby("month", sort=True):
+                        month_data = month_data.dropna(subset=["prediction", "excess_next_ret"]).copy()
+                        if len(month_data) < int(min_month_obs):
+                            continue
+                        do_rebalance = current_weights is None or months_since_rebalance >= int(rebalance_months)
+                        if do_rebalance and month_data["prediction"].nunique(dropna=True) < int(quantiles):
+                            continue
+                        adv = {}
+                        if "dollar_volume" in month_data.columns:
+                            dv = pd.to_numeric(month_data.set_index("permno")["dollar_volume"], errors="coerce") / 21.0
+                            adv = {str(k): float(v) for k, v in dv.dropna().items() if np.isfinite(v) and v > 0}
+                        long_leg = pd.DataFrame()
+                        short_leg = pd.DataFrame()
+                        if do_rebalance:
+                            try:
+                                ranked = month_data.copy()
+                                ranked["bucket"] = pd.qcut(ranked["prediction"].rank(method="first"), int(quantiles), labels=False) + 1
+                            except ValueError:
+                                continue
+                            long_leg = ranked[ranked["bucket"].eq(int(quantiles))]
+                            short_leg = ranked[ranked["bucket"].eq(1)]
+                            if long_leg.empty or short_leg.empty:
+                                continue
+                            long_w = 1.0 / len(long_leg)
+                            short_w = -1.0 / len(short_leg)
+                            current_weights = {str(row.permno): long_w for row in long_leg.itertuples(index=False)}
+                            current_weights.update({str(row.permno): short_w for row in short_leg.itertuples(index=False)})
+                            turnover = _weight_turnover(current_weights, previous_weights)
+                            participation = _trade_participation(current_weights, previous_weights, adv=adv, aum=aum)
+                            previous_weights = current_weights.copy()
+                            months_since_rebalance = 0
+                        if not current_weights:
+                            continue
+                        long_weights = {permno: weight for permno, weight in current_weights.items() if weight > 0}
+                        short_weights = {permno: weight for permno, weight in current_weights.items() if weight < 0}
+                        if do_rebalance:
+                            n_long = int(len(long_leg))
+                            n_short = int(len(short_leg))
+                        else:
+                            turnover = 0.0
+                            participation = None
+                            present = month_data["permno"].astype(str)
+                            n_long = int(present.isin(long_weights).sum())
+                            n_short = int(present.isin(short_weights).sum())
+                        if n_long == 0 or n_short == 0:
+                            months_since_rebalance += 1
+                            continue
+                        raw = _weighted_leg_return(month_data, current_weights, "excess_next_ret")
+                        beta_spread = _weighted_beta_spread(month_data, current_weights)
+                        beta_hedged = raw
+                        if beta_spread is not None and "next_mktrf" in month_data.columns:
+                            next_mktrf = pd.to_numeric(month_data["next_mktrf"], errors="coerce").dropna()
+                            if not next_mktrf.empty:
+                                beta_hedged = float(raw - beta_spread * float(next_mktrf.iloc[0]))
+                        rows.append(
+                            {
+                                "strategy": key,
+                                "strategy_label": label,
+                                "source": str(source),
+                                "model": str(model),
+                                "feature_group": str(feature_group),
+                                "filter": filter_name,
+                                "filter_label": FILTER_LABELS.get(filter_name, filter_name),
+                                "quantiles": int(quantiles),
+                                "rebalance_months": int(rebalance_months),
+                                "month": pd.Timestamp(month),
+                                "n_obs": int(len(month_data)),
+                                "n_long": n_long,
+                                "n_short": n_short,
+                                "raw_high_low": raw,
+                                "beta_spread": beta_spread,
+                                "beta_hedged": beta_hedged,
+                                "turnover": turnover,
+                                "cost_bps_one_way": float(cost_bps),
+                                "cost_drag": float(turnover * one_way_cost),
+                                "net_beta_hedged": float(beta_hedged - turnover * one_way_cost),
+                                "p95_participation_at_aum": participation,
+                            }
+                        )
+                        months_since_rebalance += 1
     out = pd.DataFrame(rows)
     if not out.empty:
         out["cum_net_beta_hedged"] = out.groupby("strategy")["net_beta_hedged"].transform(lambda x: (1 + x.fillna(0)).cumprod() - 1)
@@ -315,6 +369,7 @@ def _summaries(returns: pd.DataFrame, holdout_start: pd.Timestamp, adv_cap: floa
                     "filter": first["filter"],
                     "filter_label": first["filter_label"],
                     "quantiles": int(first["quantiles"]),
+                    "rebalance_months": int(first["rebalance_months"]) if "rebalance_months" in first else 1,
                     "n_months": int(len(group)),
                     "start_month": str(pd.to_datetime(group["month"]).min().date()),
                     "end_month": str(pd.to_datetime(group["month"]).max().date()),
@@ -360,6 +415,42 @@ def _selected_table(summary: pd.DataFrame, selected_strategy: str | None) -> pd.
     return pd.concat([selected, holdout], ignore_index=True, sort=False)
 
 
+def _capacity_constrained_selections(summary: pd.DataFrame, floors: list[float], min_selection_months: int) -> tuple[list[dict[str, Any]], pd.DataFrame]:
+    if summary.empty:
+        return [], pd.DataFrame()
+    selection = summary[summary["period"].eq("selection") & (pd.to_numeric(summary["n_months"], errors="coerce") >= int(min_selection_months))].copy()
+    holdout = summary[summary["period"].eq("holdout")].copy()
+    records: list[dict[str, Any]] = []
+    rows: list[pd.DataFrame] = []
+    for floor in floors:
+        eligible = selection[pd.to_numeric(selection["median_capacity_at_adv_cap"], errors="coerce").fillna(0.0) >= float(floor)].copy()
+        if eligible.empty:
+            records.append({"capacity_floor": float(floor), "selected_strategy": None, "selected_holdout": None})
+            continue
+        eligible = eligible.sort_values(["net_beta_hedged_tstat_hac", "net_beta_hedged_annualized"], ascending=False)
+        selected_row = eligible.iloc[0].copy()
+        selected_strategy = str(selected_row["strategy"])
+        holdout_rows = holdout[holdout["strategy"].astype(str).eq(selected_strategy)].copy()
+        holdout_row = holdout_rows.iloc[0].copy() if not holdout_rows.empty else None
+        selected_out = selected_row.to_frame().T
+        selected_out["role"] = f"capacity_floor_{int(floor)}_selection"
+        rows.append(selected_out)
+        if holdout_row is not None:
+            holdout_out = holdout_row.to_frame().T
+            holdout_out["role"] = f"capacity_floor_{int(floor)}_holdout"
+            rows.append(holdout_out)
+        records.append(
+            {
+                "capacity_floor": float(floor),
+                "selected_strategy": selected_strategy,
+                "selected_selection": selected_row.to_dict(),
+                "selected_holdout": holdout_row.to_dict() if holdout_row is not None else None,
+            }
+        )
+    table = pd.concat(rows, ignore_index=True, sort=False) if rows else pd.DataFrame()
+    return records, table
+
+
 def _sharp_pass(row: pd.Series | None) -> bool:
     if row is None:
         return False
@@ -375,6 +466,7 @@ def run_strategy_selection(
     holdout_start: str = "2018-01-31",
     cost_bps: float = 10.0,
     quantiles: str = "5,10",
+    rebalance_months: str = "1,3,6",
     min_month_obs: int = 200,
     min_selection_months: int = 24,
     beta_window: int = 36,
@@ -392,6 +484,7 @@ def run_strategy_selection(
     preds = _load_predictions(paths)
     context = _load_panel_context(paths, beta_window=beta_window, beta_min_periods=beta_min_periods)
     qgrid = [int(x.strip()) for x in str(quantiles).split(",") if x.strip()]
+    rgrid = [int(x.strip()) for x in str(rebalance_months).split(",") if x.strip()]
     if preds.empty or context.empty:
         for path in outputs.values():
             write_parquet(pd.DataFrame(), path)
@@ -406,11 +499,15 @@ def run_strategy_selection(
         write_json(paths.manifests / "strategy_selection_manifest.json", manifest)
         return manifest
     data = preds.merge(context, on=["gvkey", "permno", "month"], how="left")
-    returns = _candidate_returns(data, min_month_obs=min_month_obs, quantiles_grid=qgrid, cost_bps=cost_bps, aum_millions=aum_millions)
+    returns = _candidate_returns(data, min_month_obs=min_month_obs, quantiles_grid=qgrid, rebalance_grid=rgrid, cost_bps=cost_bps, aum_millions=aum_millions)
     holdout_ts = pd.Timestamp(holdout_start)
     summary = _summaries(returns, holdout_start=holdout_ts, adv_cap=adv_cap, aum_millions=aum_millions)
     selected_strategy, selection_rank = _select_strategy(summary, min_selection_months=min_selection_months)
     selected = _selected_table(summary, selected_strategy)
+    capacity_floors = [1_000_000.0, 5_000_000.0, 10_000_000.0, 25_000_000.0, 100_000_000.0]
+    capacity_selections, capacity_selected = _capacity_constrained_selections(summary, capacity_floors, min_selection_months=min_selection_months)
+    if not capacity_selected.empty:
+        selected = pd.concat([selected, capacity_selected], ignore_index=True, sort=False)
     write_parquet(returns, outputs["strategy_selection_returns"])
     write_parquet(summary, outputs["strategy_selection_summary"])
     write_parquet(selected, outputs["strategy_selection_selected"])
@@ -426,6 +523,7 @@ def run_strategy_selection(
             "holdout_start": str(holdout_ts.date()),
             "cost_bps_one_way": float(cost_bps),
             "quantiles": qgrid,
+            "rebalance_months": rgrid,
             "min_month_obs": int(min_month_obs),
             "min_selection_months": int(min_selection_months),
             "candidate_count": int(summary[summary["period"].eq("selection")]["strategy"].nunique()) if not summary.empty else 0,
@@ -433,6 +531,7 @@ def run_strategy_selection(
             "summary_rows": int(len(summary)),
             "selected_strategy": selected_strategy,
             "selected_holdout": holdout_row.to_dict() if holdout_row is not None else None,
+            "capacity_constrained_selections": capacity_selections,
             "sharp_empirical_pass": sharp_pass,
             "selection_leaderboard": selection_rank.head(10).to_dict(orient="records") if not selection_rank.empty else [],
             "holdout_leaderboard": summary[summary["period"].eq("holdout")].sort_values("net_beta_hedged_annualized", ascending=False).head(10).to_dict(orient="records") if not summary.empty else [],

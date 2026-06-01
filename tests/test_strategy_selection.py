@@ -38,7 +38,7 @@ def test_strategy_selection_uses_pre_holdout_winner_and_reports_holdout(tmp_path
                 "umd": 0.0,
                 "me": 100 + i,
                 "price": 10 + i / 100,
-                "mthvol": 50_000 + i * 50,
+                "mthvol": 50_000_000 + i * 5_000,
                 "patent_stock_count": 1 if i > 80 else 0,
                 "rd_to_assets": i / 260,
                 "analyst_dispersion": i / 260,
@@ -84,8 +84,12 @@ def test_strategy_selection_uses_pre_holdout_winner_and_reports_holdout(tmp_path
 
     assert manifest["status"] == "ok"
     assert manifest["selected_strategy"]
+    assert manifest["rebalance_months"] == [1, 3, 6]
+    assert manifest["capacity_constrained_selections"]
     assert {"selection", "holdout", "full"}.issubset(set(summary["period"]))
+    assert {1, 3, 6}.issubset(set(summary["rebalance_months"]))
     assert not selected.empty
+    assert selected["role"].astype(str).str.contains("capacity_floor").any()
     holdout = selected[(selected["role"].eq("selected_pre_holdout")) & (selected["period"].eq("holdout"))]
     assert not holdout.empty
     assert float(holdout["net_beta_hedged_annualized"].iloc[0]) > 0

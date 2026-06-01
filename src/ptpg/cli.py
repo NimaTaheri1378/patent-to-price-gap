@@ -166,6 +166,7 @@ def main() -> None:
     strategy.add_argument("--holdout-start", default="2018-01-31")
     strategy.add_argument("--cost-bps", type=float, default=10.0)
     strategy.add_argument("--quantiles", default="5,10")
+    strategy.add_argument("--rebalance-months", default="1,3,6")
     strategy.add_argument("--min-month-obs", type=int, default=200)
     strategy.add_argument("--min-selection-months", type=int, default=24)
     strategy.add_argument("--beta-window", type=int, default=36)
@@ -308,6 +309,7 @@ def main() -> None:
                 holdout_start=args.holdout_start,
                 cost_bps=args.cost_bps,
                 quantiles=args.quantiles,
+                rebalance_months=args.rebalance_months,
                 min_month_obs=args.min_month_obs,
                 min_selection_months=args.min_selection_months,
                 beta_window=args.beta_window,
