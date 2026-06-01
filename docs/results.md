@@ -25,6 +25,7 @@ Headline diagnostics:
 - The patent-intensive walk-forward LightGBM sleeve is positive but weaker: 8.98% annualized gross, HAC t-statistic 1.18, and 7.58% after 10 bps one-way costs.
 - Event sleeves are mixed. Sorting grant events by grant-value proxy is positive over 20 and 60 trading days, with mean high-minus-low returns of 0.26% and 0.42%; event sleeves sorted on the WRDS innovation signal are negative, especially over 60 trading days.
 - Strict annual walk-forward validation now covers 2015-2019. Elastic Net has mean monthly rank IC 0.0068 and an economically flat high-minus-low return. Optuna-selected LightGBM has pooled rank IC 0.0483 and a 9.68% annualized high-minus-low return, but its mean monthly rank IC is -0.0103 and OOS R2 remains negative.
+- Strict feature ablations now compare controls-only, WRDS patent-plus-controls, semantic patent-plus-controls, and full feature sets using the same annual walk-forward split. In LightGBM, patent features add economically meaningful portfolio spread relative to controls: WRDS patent-plus-controls earns 11.89% annualized high-minus-low with t-statistic 2.08, and semantic patent-plus-controls earns 13.23% with t-statistic 2.45, versus 8.07% for controls only. The monthly rank-IC evidence remains weaker and negative for LightGBM, so this is portfolio-spread evidence rather than a clean rank-IC dominance result. Elastic Net does not show a robust economic gain from the added patent features.
 - Robustness diagnostics cover 32 signal-specification cells and 3,024 signal-month cells. Self novelty and obsolescence hazard are positive in the all-stock, nonmicrocap, liquid-price, and delayed specifications, but the effects disappear after within-industry neutralization and among patent-active firms.
 - The WRDS innovation signal is consistently negative across the main robustness screens: -5.6% annualized in all stocks, -4.9% excluding microcaps, -4.2% in the liquid price-at-least-5 screen, and nearly zero after industry neutralization.
 - Capacity diagnostics split signals into monthly dollar-volume terciles. The walk-forward LightGBM spread is strongest in low-liquidity stocks at 14.6% annualized, while self novelty and obsolescence hazard are small and positive only in the low- and high-liquidity buckets.
@@ -53,6 +54,7 @@ The proposal-grade enrichment/modeling path now includes:
 - strict annual walk-forward Elastic Net and Optuna-LightGBM horse races,
 - IBES attention controls and VIX state interactions,
 - factor-alpha, transaction-cost, broad/patent-intensive/event sleeves, state-dependent, event-heterogeneity, queue-timing identification, pre-trend and fake-date placebos, within-firm event validation, robustness, capacity, bootstrap, placebo, calibration, TreeSHAP-style interpretability, and Fama-MacBeth horse-race diagnostics,
+- strict controls/WRDS/semantic feature-ablation diagnostics,
 - expanded static figure pack and interactive dashboard.
 
 ![Strict walk-forward rank IC](figures/walk_forward_rank_ic.png)
@@ -70,6 +72,10 @@ The proposal-grade enrichment/modeling path now includes:
 ![Walk-forward model comparison](figures/model_comparison.png)
 
 ![Walk-forward calibration](figures/walk_forward_calibration.png)
+
+![Feature ablation rank IC](figures/feature_ablation_rank_ic.png)
+
+![Feature ablation high-minus-low](figures/feature_ablation_high_low.png)
 
 ![Portfolio sleeve summary](figures/portfolio_sleeve_summary.png)
 
