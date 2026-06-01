@@ -34,6 +34,7 @@ Headline diagnostics:
 - French 25 pricing-error diagnostics add 108 months of WRDS/French test-asset returns, 25 size/book-to-market assets, two weighting schemes, and four factor specifications, for 200 alpha cells. CAPM leaves large pricing errors: equal-weighted mean absolute alpha is 4.65% annualized with GRS p-value 0.043, and value-weighted mean absolute alpha is 3.86% with GRS p-value 0.116. FF5 plus momentum lowers mean absolute alpha to 1.47% equal-weighted and 1.08% value-weighted, with GRS p-values 0.161 and 0.179. This validates the factor benchmark with standard test assets before interpreting patent-signal alphas.
 - Attention/intangibility channel diagnostics add 6,023 signal-channel sort months, 32 high-versus-low channel spread cells, and 128 Fama-MacBeth interaction summaries. Semantic patent signals are strongest in high analyst-dispersion firms: self novelty, market novelty, obsolescence hazard, and local crowding have high-minus-low channel differences of 5.4% to 5.9% annualized, with HAC t-statistics from 2.80 to 3.25. The patent-set encoder is stronger in high-R&D firms by 13.1% annualized, but that estimate uses only 25 months. WRDS-only innovation signals are weaker in low-coverage and high-intangible-gap firms, so the channel evidence supports the semantic layer more than the WRDS count/value proxy.
 - Model-selection diagnostics add 58 Diebold-Mariano loss-comparison cells and a block-bootstrap Reality Check over 14 monthly net return streams. Elastic Net variants beat LightGBM variants on absolute-error forecast loss, with the largest HAC t-statistics around 2.6 to 2.8, even though LightGBM has stronger portfolio economics. The best net-return stream remains LightGBM semantic patent-plus-controls at 11.84% annualized; the Reality Check p-value is 0.095 and the SPA-style max-t p-value is 0.066, so multiple-testing adjustment weakens but does not erase the economic evidence.
+- Strategy-selection diagnostics evaluate 180 pre-specified model/filter/quantile rules using frozen out-of-sample predictions, choose the rule using only 2015-2017, and then test it in 2018-2019. The pre-holdout winner is LightGBM semantic patent-plus-controls in high analyst-dispersion stocks with decile sorting: 31.71% annualized net beta-hedged return in selection, HAC t-statistic 3.24. In holdout it falls to 4.26% with t-statistic 0.62, Sharpe 0.32, and only about $0.76 million median capacity at a 5% ADV cap for a 100 million dollar reference strategy. The highest holdout-only rules earn 16%-17% annualized net beta-hedged returns, but they are not the pre-selected rule, have t-statistics below 2, have sub-$1 million capacity, and are led by full/controls-only high analyst-dispersion screens rather than a clean patent-specific signal. The sharp-strategy flag is therefore false.
 - Beta-neutral diagnostics estimate ex ante rolling market betas for 520,117 firm-months and evaluate 590 strategy-month portfolio observations. The raw LightGBM full-feature high-minus-low spread is 13.61% annualized with HAC t-statistic 2.74, but after market-beta hedging and 10 bps one-way turnover costs it falls to 5.49% with t-statistic 1.10. Semantic-patent LightGBM falls from 12.44% raw to 3.16% net beta-hedged, with t-statistic 0.59. The sign remains positive for LightGBM, but this layer makes clear that beta exposure and turnover explain a material part of the raw portfolio evidence.
 - Robustness diagnostics now cover 44 signal-specification cells and 4,170 signal-month cells, adding exclusions of the top 1% market-cap firms and top 1% patent-stock firms within each month. Self novelty remains positive at 5.16% annualized in all stocks, 4.93% after excluding mega-cap firms, and 4.30% after excluding top patent-stock firms; obsolescence hazard is similarly stable at 5.13%, 5.00%, and 4.44%. The effects still disappear after within-industry neutralization and among patent-active firms.
 - The WRDS innovation signal is consistently negative across the main robustness screens: -5.6% annualized in all stocks, -4.9% excluding microcaps, -4.2% in the liquid price-at-least-5 screen, -7.9% excluding mega-cap firms, -7.7% excluding top patent-stock firms, and nearly zero after industry neutralization. The walk-forward LightGBM spread is not mechanically driven by dominant firms: it is 9.59% annualized in all stocks, 9.68% excluding mega-cap firms, and 9.86% excluding top patent-stock firms, with HAC t-statistics around 1.5.
@@ -51,7 +52,7 @@ Headline diagnostics:
 - Within-firm event validation does not rescue a positive underreaction claim. Grant-value proxy slopes are near zero, while the WRDS innovation signal is negative within firm at 20 and 60 trading days, with HAC t-statistics -1.97 and -2.61.
 - No publication-date field is detected in the WRDS/PatentsView-derived inputs used by the current run, so publication-stage timing tests remain infeasible without another publication-date source.
 
-Interpretation: the semantic layer is empirically useful for cross-sectional ranking, and the grant-event layer remains promising. The monthly portfolio evidence is still not strong enough to claim a tradable patent underreaction anomaly.
+Interpretation: the semantic layer is empirically useful for cross-sectional ranking, and the grant-event layer remains promising. The repository is public-safe, but the monthly portfolio evidence is still not sharp enough to claim a tradable patent underreaction anomaly.
 
 Interactive dashboard: [docs/dashboard.html](dashboard.html).
 
@@ -75,6 +76,7 @@ The proposal-grade enrichment/modeling path now includes:
 - attention/intangibility channel diagnostics,
 - Diebold-Mariano and Reality Check model-selection diagnostics,
 - ex ante market-beta-hedged long-short diagnostics,
+- pre-holdout strategy-selection and 2018-2019 holdout diagnostics,
 - expanded static figure pack and interactive dashboard.
 
 ![Strict walk-forward rank IC](figures/walk_forward_rank_ic.png)
@@ -120,6 +122,8 @@ The proposal-grade enrichment/modeling path now includes:
 ![Model-selection diagnostics](figures/model_selection_diagnostics.png)
 
 ![Beta-neutral diagnostics](figures/beta_neutral_diagnostics.png)
+
+![Strategy selection diagnostics](figures/strategy_selection_diagnostics.png)
 
 ![Portfolio sleeve summary](figures/portfolio_sleeve_summary.png)
 

@@ -588,6 +588,48 @@ def _beta_neutral_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Beta-Neutral Portfolios</h2>{_fig_html(fig, include_js, "ptpg-beta-neutral")}</section>'
 
 
+def _strategy_selection_card(paths, include_js: bool) -> str:
+    summary = _read_table(paths, "strategy_selection_summary")
+    required = {"period", "strategy_label", "net_beta_hedged_annualized", "net_beta_hedged_tstat_hac"}
+    if summary.empty or not required.issubset(summary.columns):
+        return _empty_card("Strategy Selection", "No pre-holdout strategy-selection diagnostics found.")
+    holdout = summary[summary["period"].astype(str).eq("holdout")].copy()
+    if holdout.empty:
+        return _empty_card("Strategy Selection", "No holdout rows found for strategy selection.")
+    holdout["net_beta_hedged_annualized"] = pd.to_numeric(holdout["net_beta_hedged_annualized"], errors="coerce")
+    holdout = holdout.dropna(subset=["net_beta_hedged_annualized"]).sort_values("net_beta_hedged_annualized").tail(10)
+    if holdout.empty:
+        return _empty_card("Strategy Selection", "Strategy-selection holdout returns are not plottable.")
+    holdout["plot_label"] = holdout["strategy_label"].map(_compact_model_selection_label)
+    custom = np.column_stack(
+        [
+            pd.to_numeric(holdout["net_beta_hedged_tstat_hac"], errors="coerce").fillna(np.nan),
+            pd.to_numeric(holdout.get("net_beta_hedged_sharpe", pd.Series(np.nan, index=holdout.index)), errors="coerce").fillna(np.nan),
+            pd.to_numeric(holdout.get("median_capacity_at_adv_cap", pd.Series(np.nan, index=holdout.index)), errors="coerce").fillna(np.nan) / 1_000_000,
+        ]
+    )
+    fig = go.Figure(
+        go.Bar(
+            x=holdout["net_beta_hedged_annualized"],
+            y=holdout["plot_label"],
+            orientation="h",
+            marker_color=_bar_colors(holdout["net_beta_hedged_annualized"]),
+            customdata=custom,
+            hovertemplate="%{y}<br>Holdout net beta-hedged: %{x:.2%}<br>t-stat: %{customdata[0]:.2f}<br>Sharpe: %{customdata[1]:.2f}<br>Median capacity: $%{customdata[2]:.1f}mm<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        title="2018-2019 Holdout After Pre-2018 Strategy Selection",
+        xaxis_title="Annualized net beta-hedged return",
+        yaxis_title="",
+        height=460,
+        margin=dict(l=235, r=30, t=55, b=55),
+        yaxis=dict(tickfont=dict(size=10), automargin=True),
+    )
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Strategy Selection</h2>{_fig_html(fig, include_js, "ptpg-strategy-selection")}</section>'
+
+
 def _feature_ablation_card(paths, include_js: bool) -> str:
     summary = _read_table(paths, "feature_ablation_summary")
     required = {"model", "feature_group", "mean_monthly_rank_ic", "annualized_high_low"}
@@ -982,6 +1024,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _macro_interactions_card(paths, include_js=False),
         _model_selection_card(paths, include_js=False),
         _beta_neutral_card(paths, include_js=False),
+        _strategy_selection_card(paths, include_js=False),
         _feature_ablation_card(paths, include_js=False),
         _feature_ablation_economics_card(paths, include_js=False),
         _portfolio_sleeves_card(paths, include_js=False),

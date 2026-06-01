@@ -899,6 +899,46 @@ def run_make_figures(root: str | None = None) -> dict:
                 _save_all(fig, fig_dir, "beta_neutral_diagnostics", outputs)
                 plt.close(fig)
 
+    strategy_selection_path = paths.outputs / "tables" / "strategy_selection_summary.parquet"
+    strategy_returns_path = paths.outputs / "tables" / "strategy_selection_returns.parquet"
+    if strategy_selection_path.exists() and strategy_returns_path.exists():
+        strategy_summary = pd.read_parquet(strategy_selection_path)
+        strategy_returns = pd.read_parquet(strategy_returns_path)
+        required_summary = {"period", "strategy", "strategy_label", "net_beta_hedged_annualized"}
+        required_returns = {"strategy", "month", "net_beta_hedged"}
+        if not strategy_summary.empty and not strategy_returns.empty and required_summary.issubset(strategy_summary.columns) and required_returns.issubset(strategy_returns.columns):
+            holdout = strategy_summary[strategy_summary["period"].astype(str).eq("holdout")].copy()
+            selected = strategy_summary[strategy_summary["period"].astype(str).eq("selection")].copy()
+            if not holdout.empty and not selected.empty:
+                selected = selected.sort_values(["net_beta_hedged_tstat_hac", "net_beta_hedged_annualized"], ascending=False).head(1)
+                selected_strategy = str(selected["strategy"].iloc[0])
+                ret = strategy_returns[strategy_returns["strategy"].astype(str).eq(selected_strategy)].copy()
+                ret["month"] = pd.to_datetime(ret["month"], errors="coerce")
+                ret["net_beta_hedged"] = pd.to_numeric(ret["net_beta_hedged"], errors="coerce")
+                ret = ret.dropna(subset=["month", "net_beta_hedged"]).sort_values("month")
+                holdout["net_beta_hedged_annualized"] = pd.to_numeric(holdout["net_beta_hedged_annualized"], errors="coerce")
+                holdout = holdout.dropna(subset=["net_beta_hedged_annualized"]).sort_values("net_beta_hedged_annualized").tail(8)
+                if not ret.empty and not holdout.empty:
+                    fig, axes = plt.subplots(1, 2, figsize=(13.5, 5.4), constrained_layout=True)
+                    ret["cum_net"] = (1 + ret["net_beta_hedged"].fillna(0)).cumprod() - 1
+                    axes[0].plot(ret["month"], ret["cum_net"], color="#2f6f5e", lw=2)
+                    holdout_start = pd.to_datetime(strategy_summary[strategy_summary["period"].eq("holdout")]["start_month"], errors="coerce").min()
+                    if pd.notna(holdout_start):
+                        axes[0].axvline(holdout_start, color="#455a64", lw=1.0, ls="--", label="Holdout starts")
+                        axes[0].legend(frameon=False, loc="best", fontsize=8)
+                    axes[0].axhline(0, color="black", lw=0.8)
+                    axes[0].set_title("Pre-Selected Strategy Net Cumulative Return")
+                    axes[0].set_ylabel("Cumulative net beta-hedged return")
+                    labels = holdout["strategy_label"].map(_compact_model_selection_label).map(lambda label: _wrap_axis_label(label, width=28))
+                    colors = np.where(holdout["net_beta_hedged_annualized"] >= 0, "#2f6f5e", "#b35c44")
+                    axes[1].barh(labels, holdout["net_beta_hedged_annualized"], color=colors)
+                    axes[1].axvline(0, color="black", lw=0.8)
+                    axes[1].set_title("Holdout Strategy Leaderboard")
+                    axes[1].set_xlabel("Annualized net beta-hedged return")
+                    axes[1].tick_params(axis="y", labelsize=8)
+                    _save_all(fig, fig_dir, "strategy_selection_diagnostics", outputs)
+                    plt.close(fig)
+
     ablation_path = paths.outputs / "tables" / "feature_ablation_summary.parquet"
     if ablation_path.exists():
         ablation = pd.read_parquet(ablation_path)

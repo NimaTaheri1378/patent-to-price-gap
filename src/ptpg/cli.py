@@ -35,6 +35,7 @@ from .channel_diagnostics import run_channel_diagnostics
 from .cost_drag import run_cost_drag_diagnostics
 from .capacity_diagnostics import run_capacity_diagnostics
 from .macro_interactions import run_macro_interaction_diagnostics
+from .strategy_selection import run_strategy_selection
 from .odp_download import run_download_odp_product
 from .viz.figures import run_make_figures
 
@@ -161,6 +162,16 @@ def main() -> None:
     macro = sub.add_parser("macro-interactions", parents=[root_parent], help="Run signal x macro-state interaction diagnostics")
     macro.add_argument("--min-month-obs", type=int, default=200)
     macro.add_argument("--quantiles", type=int, default=5)
+    strategy = sub.add_parser("strategy-selection", parents=[root_parent], help="Run pre-holdout strategy selection and holdout evaluation diagnostics")
+    strategy.add_argument("--holdout-start", default="2018-01-31")
+    strategy.add_argument("--cost-bps", type=float, default=10.0)
+    strategy.add_argument("--quantiles", default="5,10")
+    strategy.add_argument("--min-month-obs", type=int, default=200)
+    strategy.add_argument("--min-selection-months", type=int, default=24)
+    strategy.add_argument("--beta-window", type=int, default=36)
+    strategy.add_argument("--beta-min-periods", type=int, default=24)
+    strategy.add_argument("--aum-millions", type=float, default=100.0)
+    strategy.add_argument("--adv-cap", type=float, default=0.05)
     sub.add_parser("robustness-diagnostics", parents=[root_parent], help="Run microcap, liquidity, delay, industry-neutral, and capacity diagnostics")
     stats = sub.add_parser("statistical-validation", parents=[root_parent], help="Run bootstrap, subperiod, placebo, model-comparison, and calibration diagnostics")
     stats.add_argument("--block-length", type=int, default=6)
@@ -290,6 +301,21 @@ def main() -> None:
         _print(run_capacity_diagnostics(root, aum_millions=args.aum_millions, adv_cap=args.adv_cap, quantiles=args.quantiles, min_month_obs=args.min_month_obs, min_bucket_obs=args.min_bucket_obs))
     elif args.cmd == "macro-interactions":
         _print(run_macro_interaction_diagnostics(root, min_month_obs=args.min_month_obs, quantiles=args.quantiles))
+    elif args.cmd == "strategy-selection":
+        _print(
+            run_strategy_selection(
+                root,
+                holdout_start=args.holdout_start,
+                cost_bps=args.cost_bps,
+                quantiles=args.quantiles,
+                min_month_obs=args.min_month_obs,
+                min_selection_months=args.min_selection_months,
+                beta_window=args.beta_window,
+                beta_min_periods=args.beta_min_periods,
+                aum_millions=args.aum_millions,
+                adv_cap=args.adv_cap,
+            )
+        )
     elif args.cmd == "robustness-diagnostics":
         _print(run_robustness_diagnostics(root))
     elif args.cmd == "statistical-validation":
