@@ -63,6 +63,23 @@ def _bar_colors(values: pd.Series) -> np.ndarray:
     return np.where(pd.to_numeric(values, errors="coerce").fillna(0) >= 0, "#2f6f5e", "#b35c44")
 
 
+def _compact_model_selection_label(value: str) -> str:
+    text = str(value).replace("Lightgbm", "LightGBM")
+    replacements = {
+        "Elastic Net": "EN",
+        "LightGBM": "LGBM",
+        "Ablation ": "",
+        "Walk-forward ": "WF ",
+        " / ": " ",
+        " + controls": "",
+        "feature set": "features",
+        "Patent-intensive": "Patent-int.",
+    }
+    for old, new in replacements.items():
+        text = text.replace(old, new)
+    return text
+
+
 def _sleeve_label(value: str) -> str:
     text = str(value)
     replacements = {
@@ -266,6 +283,62 @@ def _factor_exposure_card(paths, include_js: bool) -> str:
     fig = go.Figure(go.Heatmap(z=pivot.to_numpy(dtype=float), x=pivot.columns, y=pivot.index, colorscale="RdBu", zmid=0, colorbar_title="Beta"))
     fig.update_layout(title="Net FF5 + Momentum Factor Loadings", height=max(430, 38 * len(pivot.index) + 130), margin=dict(l=260, r=30, t=55, b=75))
     return f'<section class="card"><h2>Factor Exposures</h2>{_fig_html(fig, include_js, "ptpg-factor-exposures")}</section>'
+
+
+def _model_selection_card(paths, include_js: bool) -> str:
+    dm = _read_table(paths, "dm_loss_comparison")
+    reality = _read_table(paths, "reality_check_strategies")
+    reality_summary = _read_table(paths, "reality_check_summary")
+    if dm.empty and reality.empty:
+        return _empty_card("Model Selection", "No Diebold-Mariano or Reality Check diagnostics found.")
+    fig = go.Figure()
+    if not dm.empty and {"loss", "strategy_a_label", "strategy_b_label", "dm_tstat_hac"}.issubset(dm.columns):
+        use = dm.copy()
+        use["dm_tstat_hac"] = pd.to_numeric(use["dm_tstat_hac"], errors="coerce")
+        use = use.dropna(subset=["dm_tstat_hac"]).sort_values("dm_tstat_hac", key=lambda s: s.abs()).tail(6)
+        loss_labels = use["loss"].astype(str).str.replace("_error", "", regex=False).str.replace("_", " ", regex=False).str.title()
+        strategy_a = use["strategy_a_label"].map(_compact_model_selection_label)
+        strategy_b = use["strategy_b_label"].map(_compact_model_selection_label)
+        use["plot_label"] = [f"{loss}: {left} vs {right}" for loss, left, right in zip(loss_labels, strategy_a, strategy_b)]
+        fig.add_trace(
+            go.Bar(
+                name="DM t-stat",
+                x=use["dm_tstat_hac"],
+                y=use["plot_label"],
+                orientation="h",
+                marker_color=_bar_colors(use["dm_tstat_hac"]),
+                visible=True,
+            )
+        )
+    if not reality.empty and {"strategy_label", "mean_annualized"}.issubset(reality.columns):
+        use = reality.copy()
+        use["mean_annualized"] = pd.to_numeric(use["mean_annualized"], errors="coerce")
+        use = use.dropna(subset=["mean_annualized"]).sort_values("mean_annualized").tail(6)
+        use["plot_label"] = use["strategy_label"].map(_compact_model_selection_label)
+        pvalue = None
+        if not reality_summary.empty and "reality_check_p_value" in reality_summary.columns:
+            pvalue = pd.to_numeric(reality_summary["reality_check_p_value"], errors="coerce").dropna()
+        name = f"Reality Check p={pvalue.iloc[0]:.2f}" if pvalue is not None and not pvalue.empty else "Reality Check"
+        fig.add_trace(
+            go.Bar(
+                name=name,
+                x=use["mean_annualized"],
+                y=use["plot_label"],
+                orientation="h",
+                marker_color=_bar_colors(use["mean_annualized"]),
+                visible="legendonly",
+            )
+        )
+    fig.update_layout(
+        title="Model Selection and Data-Snooping Diagnostics",
+        xaxis_title="t-stat or annualized net return",
+        yaxis_title="",
+        height=430,
+        margin=dict(l=215, r=30, t=55, b=45),
+        yaxis=dict(tickfont=dict(size=10), automargin=True),
+    )
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Model Selection</h2>{_fig_html(fig, include_js, "ptpg-model-selection")}</section>'
 
 
 def _feature_ablation_card(paths, include_js: bool) -> str:
@@ -655,6 +728,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _holding_period_card(paths, include_js=False),
         _risk_diagnostics_card(paths, include_js=False),
         _factor_exposure_card(paths, include_js=False),
+        _model_selection_card(paths, include_js=False),
         _feature_ablation_card(paths, include_js=False),
         _feature_ablation_economics_card(paths, include_js=False),
         _portfolio_sleeves_card(paths, include_js=False),

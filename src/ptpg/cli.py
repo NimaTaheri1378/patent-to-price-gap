@@ -28,6 +28,7 @@ from .walk_forward import run_walk_forward_models
 from .robustness import run_robustness_diagnostics
 from .statistical_validation import run_statistical_validation
 from .interpretability import run_model_interpretability
+from .model_selection import run_model_selection_diagnostics
 from .odp_download import run_download_odp_product
 from .viz.figures import run_make_figures
 
@@ -147,6 +148,10 @@ def main() -> None:
     stats.add_argument("--n-placebo", type=int, default=200)
     stats.add_argument("--min-month-obs", type=int, default=40)
     stats.add_argument("--quantiles", type=int, default=10)
+    model_select = sub.add_parser("model-selection-diagnostics", parents=[root_parent], help="Run Diebold-Mariano and Reality Check model-selection diagnostics")
+    model_select.add_argument("--min-months", type=int, default=24)
+    model_select.add_argument("--block-length", type=int, default=6)
+    model_select.add_argument("--n-bootstrap", type=int, default=1000)
     ident = sub.add_parser("identification-diagnostics", parents=[root_parent], help="Run queue-timing and event pre-trend identification diagnostics")
     ident.add_argument("--min-month-obs", type=int, default=40)
     event_val = sub.add_parser("event-validation", parents=[root_parent], help="Run fake grant-date and within-firm event validation diagnostics")
@@ -259,6 +264,8 @@ def main() -> None:
                 quantiles=args.quantiles,
             )
         )
+    elif args.cmd == "model-selection-diagnostics":
+        _print(run_model_selection_diagnostics(root, min_months=args.min_months, block_length=args.block_length, n_bootstrap=args.n_bootstrap))
     elif args.cmd == "identification-diagnostics":
         from .identification import run_identification_diagnostics
 

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import textwrap
+
 import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
@@ -92,6 +94,27 @@ def _sleeve_label(value: str) -> str:
                 break
         return f"Event {_pretty_label(body)} / {horizon}" if horizon else f"Event {_pretty_label(body)}"
     return text.replace("_", " ").title()
+
+
+def _compact_model_selection_label(value: str) -> str:
+    text = str(value).replace("Lightgbm", "LightGBM")
+    replacements = {
+        "Elastic Net": "EN",
+        "LightGBM": "LGBM",
+        "Ablation ": "",
+        "Walk-forward ": "WF ",
+        " / ": " ",
+        " + controls": "",
+        "feature set": "features",
+        "Patent-intensive": "Patent-int.",
+    }
+    for old, new in replacements.items():
+        text = text.replace(old, new)
+    return text
+
+
+def _wrap_axis_label(value: str, width: int = 34) -> str:
+    return "\n".join(textwrap.wrap(str(value), width=width, break_long_words=False))
 
 
 def _save_all(fig, fig_dir, stem: str, outputs: list[str]) -> None:
@@ -573,6 +596,57 @@ def run_make_figures(root: str | None = None) -> dict:
                     cbar.set_label("Beta")
                     _save_all(fig, fig_dir, "factor_exposure_loadings", outputs)
                     plt.close(fig)
+
+    dm_path = paths.outputs / "tables" / "dm_loss_comparison.parquet"
+    reality_path = paths.outputs / "tables" / "reality_check_strategies.parquet"
+    reality_summary_path = paths.outputs / "tables" / "reality_check_summary.parquet"
+    if dm_path.exists() or reality_path.exists():
+        dm = pd.read_parquet(dm_path) if dm_path.exists() else pd.DataFrame()
+        reality = pd.read_parquet(reality_path) if reality_path.exists() else pd.DataFrame()
+        reality_summary = pd.read_parquet(reality_summary_path) if reality_summary_path.exists() else pd.DataFrame()
+        if (not dm.empty and {"loss", "strategy_a_label", "strategy_b_label", "dm_tstat_hac"}.issubset(dm.columns)) or (
+            not reality.empty and {"strategy_label", "mean_annualized"}.issubset(reality.columns)
+        ):
+            fig, axes = plt.subplots(1, 2, figsize=(13.2, 6.1), constrained_layout=True)
+            if not dm.empty and {"loss", "strategy_a_label", "strategy_b_label", "dm_tstat_hac"}.issubset(dm.columns):
+                use = dm.copy()
+                use["dm_tstat_hac"] = pd.to_numeric(use["dm_tstat_hac"], errors="coerce")
+                use = use.dropna(subset=["dm_tstat_hac"]).sort_values("dm_tstat_hac", key=lambda s: s.abs()).tail(8)
+                loss_labels = use["loss"].astype(str).str.replace("_error", "", regex=False).str.replace("_", " ", regex=False).str.title()
+                strategy_a = use["strategy_a_label"].map(_compact_model_selection_label)
+                strategy_b = use["strategy_b_label"].map(_compact_model_selection_label)
+                use["plot_label"] = [
+                    _wrap_axis_label(f"{loss}: {left} vs {right}", width=36)
+                    for loss, left, right in zip(loss_labels, strategy_a, strategy_b)
+                ]
+                colors = np.where(use["dm_tstat_hac"] >= 0, "#2f6f5e", "#b35c44")
+                axes[0].barh(use["plot_label"], use["dm_tstat_hac"], color=colors)
+                axes[0].axvline(0, color="black", lw=0.8)
+                axes[0].set_title("Diebold-Mariano Loss Difference")
+                axes[0].set_xlabel("HAC t-stat")
+                axes[0].tick_params(axis="y", labelsize=8)
+            else:
+                axes[0].axis("off")
+            if not reality.empty and {"strategy_label", "mean_annualized"}.issubset(reality.columns):
+                use = reality.copy()
+                use["mean_annualized"] = pd.to_numeric(use["mean_annualized"], errors="coerce")
+                use = use.dropna(subset=["mean_annualized"]).sort_values("mean_annualized").tail(8)
+                use["plot_label"] = use["strategy_label"].map(_compact_model_selection_label).map(lambda label: _wrap_axis_label(label, width=28))
+                colors = np.where(use["mean_annualized"] >= 0, "#2f6f5e", "#b35c44")
+                axes[1].barh(use["plot_label"], use["mean_annualized"], color=colors)
+                axes[1].axvline(0, color="black", lw=0.8)
+                pvalue = None
+                if not reality_summary.empty and "reality_check_p_value" in reality_summary.columns:
+                    pvals = pd.to_numeric(reality_summary["reality_check_p_value"], errors="coerce").dropna()
+                    pvalue = float(pvals.iloc[0]) if not pvals.empty else None
+                title = f"Reality Check, p={pvalue:.2f}" if pvalue is not None else "Reality Check"
+                axes[1].set_title(title)
+                axes[1].set_xlabel("Annualized net return")
+                axes[1].tick_params(axis="y", labelsize=8)
+            else:
+                axes[1].axis("off")
+            _save_all(fig, fig_dir, "model_selection_diagnostics", outputs)
+            plt.close(fig)
 
     ablation_path = paths.outputs / "tables" / "feature_ablation_summary.parquet"
     if ablation_path.exists():
