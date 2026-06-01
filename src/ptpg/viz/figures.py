@@ -74,6 +74,12 @@ def _pretty_label(value: str) -> str:
         "full": "Full feature set",
         "one_way": "One-way",
         "two_way": "Two-way",
+        "vix_mean": "VIX",
+        "term_spread_10y2y": "Term spread",
+        "credit_spread_baa_aaa": "Credit spread",
+        "fii5": "5y real yield",
+        "reaintratrearat10y": "10y real rate",
+        "gs5": "5y Treasury yield",
     }
     return labels.get(value, value.replace("_", " "))
 
@@ -354,6 +360,66 @@ def run_make_figures(root: str | None = None) -> dict:
             ax.set_title("State-Dependent Patent Signal Returns")
             ax.set_xlabel("Annualized high-minus-low return")
             _save_all(fig, fig_dir, "state_dependent_sorts", outputs)
+            plt.close(fig)
+
+    macro_interaction_path = paths.outputs / "tables" / "macro_interaction_summary.parquet"
+    macro_sort_path = paths.outputs / "tables" / "macro_state_sort_summary.parquet"
+    if macro_interaction_path.exists() or macro_sort_path.exists():
+        macro = pd.read_parquet(macro_interaction_path) if macro_interaction_path.exists() else pd.DataFrame()
+        macro_sort = pd.read_parquet(macro_sort_path) if macro_sort_path.exists() else pd.DataFrame()
+        have_macro = not macro.empty and {"signal_label", "state_label", "interaction_annualized", "interaction_tstat_hac"}.issubset(macro.columns)
+        have_sort = not macro_sort.empty and {"signal_label", "state_label", "high_minus_low_annualized", "high_minus_low_tstat_hac"}.issubset(macro_sort.columns)
+        if have_macro or have_sort:
+            fig, axes = plt.subplots(1, 2, figsize=(13.2, 5.8), constrained_layout=True)
+            if have_macro:
+                use = macro.copy()
+                use["interaction_annualized"] = pd.to_numeric(use["interaction_annualized"], errors="coerce")
+                use["interaction_tstat_hac"] = pd.to_numeric(use["interaction_tstat_hac"], errors="coerce")
+                use = use.dropna(subset=["interaction_annualized"])
+                use["importance"] = use["interaction_tstat_hac"].abs().fillna(0) + use["interaction_annualized"].abs()
+                use = use.sort_values("importance").tail(10).sort_values("interaction_annualized")
+                labels = (use["signal_label"].astype(str) + " x " + use["state_label"].astype(str)).map(lambda x: _wrap_axis_label(x, width=34))
+                axes[0].barh(labels, use["interaction_annualized"], color=np.where(use["interaction_annualized"] >= 0, "#2f6f5e", "#b35c44"))
+                axes[0].axvline(0, color="black", lw=0.8)
+                axes[0].set_title("Macro-Conditional Signal Slopes")
+                axes[0].set_xlabel("Annualized interaction coefficient")
+                xmin, xmax = axes[0].get_xlim()
+                span = xmax - xmin if xmax > xmin else 1.0
+                axes[0].set_xlim(xmin - 0.12 * span, xmax + 0.12 * span)
+                xmin, xmax = axes[0].get_xlim()
+                span = xmax - xmin
+                for y, row in enumerate(use.itertuples(index=False)):
+                    val = float(row.interaction_annualized)
+                    tstat = getattr(row, "interaction_tstat_hac", np.nan)
+                    if pd.notna(tstat):
+                        axes[0].text(val + (0.014 * span if val >= 0 else -0.014 * span), y, f"t={tstat:.2f}", va="center", ha="left" if val >= 0 else "right", fontsize=8)
+            else:
+                axes[0].axis("off")
+            if have_sort:
+                use = macro_sort.copy()
+                use["high_minus_low_annualized"] = pd.to_numeric(use["high_minus_low_annualized"], errors="coerce")
+                use["high_minus_low_tstat_hac"] = pd.to_numeric(use["high_minus_low_tstat_hac"], errors="coerce")
+                use = use.dropna(subset=["high_minus_low_annualized"])
+                use["importance"] = use["high_minus_low_tstat_hac"].abs().fillna(0) + use["high_minus_low_annualized"].abs()
+                use = use.sort_values("importance").tail(10).sort_values("high_minus_low_annualized")
+                labels = (use["signal_label"].astype(str) + " x " + use["state_label"].astype(str)).map(lambda x: _wrap_axis_label(x, width=34))
+                axes[1].barh(labels, use["high_minus_low_annualized"], color=np.where(use["high_minus_low_annualized"] >= 0, "#2f6f5e", "#b35c44"))
+                axes[1].axvline(0, color="black", lw=0.8)
+                axes[1].set_title("High-State minus Low-State Sort Returns")
+                axes[1].set_xlabel("Annualized H-L differential")
+                xmin, xmax = axes[1].get_xlim()
+                span = xmax - xmin if xmax > xmin else 1.0
+                axes[1].set_xlim(xmin - 0.12 * span, xmax + 0.12 * span)
+                xmin, xmax = axes[1].get_xlim()
+                span = xmax - xmin
+                for y, row in enumerate(use.itertuples(index=False)):
+                    val = float(row.high_minus_low_annualized)
+                    tstat = getattr(row, "high_minus_low_tstat_hac", np.nan)
+                    if pd.notna(tstat):
+                        axes[1].text(val + (0.014 * span if val >= 0 else -0.014 * span), y, f"t={tstat:.2f}", va="center", ha="left" if val >= 0 else "right", fontsize=8)
+            else:
+                axes[1].axis("off")
+            _save_all(fig, fig_dir, "macro_interactions", outputs)
             plt.close(fig)
 
     event_het_path = paths.outputs / "tables" / "event_heterogeneity.parquet"

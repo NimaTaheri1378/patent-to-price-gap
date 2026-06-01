@@ -429,6 +429,35 @@ def _channel_diagnostics_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Attention Channels</h2>{_fig_html(fig, include_js, "ptpg-channel-diagnostics")}</section>'
 
 
+def _macro_interactions_card(paths, include_js: bool) -> str:
+    macro = _read_table(paths, "macro_interaction_summary")
+    required = {"signal_label", "state_label", "interaction_annualized", "interaction_tstat_hac"}
+    if macro.empty or not required.issubset(macro.columns):
+        return _empty_card("Macro Interactions", "No signal-by-macro interaction diagnostics found.")
+    use = macro.copy()
+    use["interaction_annualized"] = pd.to_numeric(use["interaction_annualized"], errors="coerce")
+    use["interaction_tstat_hac"] = pd.to_numeric(use["interaction_tstat_hac"], errors="coerce")
+    use = use.dropna(subset=["interaction_annualized"])
+    if use.empty:
+        return _empty_card("Macro Interactions", "Macro interaction rows had no plottable coefficients.")
+    use["importance"] = use["interaction_tstat_hac"].abs().fillna(0) + use["interaction_annualized"].abs()
+    use = use.sort_values("importance").tail(12).sort_values("interaction_annualized")
+    use["plot_label"] = use["signal_label"].astype(str) + " x " + use["state_label"].astype(str)
+    fig = go.Figure(
+        go.Bar(
+            x=use["interaction_annualized"],
+            y=use["plot_label"],
+            orientation="h",
+            marker_color=_bar_colors(use["interaction_annualized"]),
+            customdata=np.column_stack([use["interaction_tstat_hac"].fillna(np.nan)]),
+            hovertemplate="%{y}<br>Interaction: %{x:.2%}<br>t-stat: %{customdata[0]:.2f}<extra></extra>",
+        )
+    )
+    fig.update_layout(title="Signal Slopes Conditional on Macro States", xaxis_title="Annualized interaction coefficient", yaxis_title="", height=500, margin=dict(l=245, r=30, t=55, b=45))
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Macro Interactions</h2>{_fig_html(fig, include_js, "ptpg-macro-interactions")}</section>'
+
+
 def _model_selection_card(paths, include_js: bool) -> str:
     dm = _read_table(paths, "dm_loss_comparison")
     reality = _read_table(paths, "reality_check_strategies")
@@ -926,6 +955,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _factor_exposure_card(paths, include_js=False),
         _pricing_error_card(paths, include_js=False),
         _channel_diagnostics_card(paths, include_js=False),
+        _macro_interactions_card(paths, include_js=False),
         _model_selection_card(paths, include_js=False),
         _beta_neutral_card(paths, include_js=False),
         _feature_ablation_card(paths, include_js=False),

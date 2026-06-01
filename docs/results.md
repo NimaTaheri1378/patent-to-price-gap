@@ -38,6 +38,7 @@ Headline diagnostics:
 - Robustness diagnostics cover 32 signal-specification cells and 3,024 signal-month cells. Self novelty and obsolescence hazard are positive in the all-stock, nonmicrocap, liquid-price, and delayed specifications, but the effects disappear after within-industry neutralization and among patent-active firms.
 - The WRDS innovation signal is consistently negative across the main robustness screens: -5.6% annualized in all stocks, -4.9% excluding microcaps, -4.2% in the liquid price-at-least-5 screen, and nearly zero after industry neutralization.
 - Capacity diagnostics split signals into monthly dollar-volume and ADV buckets. The walk-forward LightGBM spread is concentrated in low-ADV stocks at 13.38% annualized with HAC t-statistic 3.85, but that bucket has only about $0.8 million median capacity at a 5% ADV cap and would require roughly 600% p95 participation for a $100 million reference strategy. High-ADV LightGBM is negative at -2.16% annualized. Semantic patent signals are economically smaller but more scalable in high-ADV names: local crowding, obsolescence hazard, market novelty, self novelty, and embedding grant value earn about 2.5% to 3.1% annualized in high-ADV stocks, with median 5% ADV capacity around $856 million to $906 million and $100 million p95 participation below 0.6%.
+- Macro-state interaction diagnostics add 482 month-signal cross-sectional slope estimates, 54 signal-state interaction regressions, and 52 valid high-versus-low state-sort comparisons. The cleanest semantic interaction is self novelty with credit spreads: a one-standard-deviation higher credit spread raises the annualized cross-sectional self-novelty slope by 0.70 percentage points, with HAC t-statistic 2.45. Embedding grant value is weaker when rates are high: its interactions with 5-year Treasury yields, 10-year real rates, and 5-year real yields are -0.45, -0.34, and -0.33 percentage points annualized, with HAC t-statistics from -2.26 to -2.13. Patent-set encoder macro interactions are larger but use only 25 months, so they are reported as exploratory rather than a headline pricing result.
 - Block-bootstrap inference confirms the conservative interpretation: semantic high-minus-low spreads are positive but their 5%-95% bootstrap intervals include zero, while the WRDS innovation signal and WRDS patent-value proxy are reliably negative.
 - Month-shuffled placebos put the negative WRDS innovation signal well outside the placebo range. Semantic signals are positive relative to placebo means, but their empirical placebo p-values remain too large for a strong anomaly claim.
 - Walk-forward model comparison is mixed. Elastic Net has a higher mean monthly rank IC than LightGBM by 0.0171, HAC t-statistic 1.22, while LightGBM has a higher annualized high-minus-low return by 10.2 percentage points, HAC t-statistic 1.56 in the opposite direction.
@@ -68,6 +69,7 @@ The proposal-grade enrichment/modeling path now includes:
 - portfolio Sharpe, Sortino, drawdown, and tail-risk diagnostics,
 - one-way and two-way transaction-cost drag diagnostics,
 - ADV-bucket capacity and participation diagnostics,
+- macro-state interaction diagnostics,
 - factor exposure and alpha decomposition diagnostics,
 - French 25 pricing-error and GRS diagnostics,
 - attention/intangibility channel diagnostics,
@@ -84,6 +86,8 @@ The proposal-grade enrichment/modeling path now includes:
 ![Capacity by liquidity](figures/capacity_by_liquidity.png)
 
 ![ADV capacity diagnostics](figures/capacity_adv_diagnostics.png)
+
+![Macro interaction diagnostics](figures/macro_interactions.png)
 
 ![Block-bootstrap signal inference](figures/bootstrap_signal_inference.png)
 

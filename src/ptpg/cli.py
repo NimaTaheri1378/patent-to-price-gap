@@ -34,6 +34,7 @@ from .pricing_errors import run_pricing_error_diagnostics
 from .channel_diagnostics import run_channel_diagnostics
 from .cost_drag import run_cost_drag_diagnostics
 from .capacity_diagnostics import run_capacity_diagnostics
+from .macro_interactions import run_macro_interaction_diagnostics
 from .odp_download import run_download_odp_product
 from .viz.figures import run_make_figures
 
@@ -157,6 +158,9 @@ def main() -> None:
     capacity.add_argument("--quantiles", type=int, default=10)
     capacity.add_argument("--min-month-obs", type=int, default=100)
     capacity.add_argument("--min-bucket-obs", type=int, default=50)
+    macro = sub.add_parser("macro-interactions", parents=[root_parent], help="Run signal x macro-state interaction diagnostics")
+    macro.add_argument("--min-month-obs", type=int, default=200)
+    macro.add_argument("--quantiles", type=int, default=5)
     sub.add_parser("robustness-diagnostics", parents=[root_parent], help="Run microcap, liquidity, delay, industry-neutral, and capacity diagnostics")
     stats = sub.add_parser("statistical-validation", parents=[root_parent], help="Run bootstrap, subperiod, placebo, model-comparison, and calibration diagnostics")
     stats.add_argument("--block-length", type=int, default=6)
@@ -284,6 +288,8 @@ def main() -> None:
         _print(run_factor_exposure_diagnostics(root, min_months=args.min_months))
     elif args.cmd == "capacity-diagnostics":
         _print(run_capacity_diagnostics(root, aum_millions=args.aum_millions, adv_cap=args.adv_cap, quantiles=args.quantiles, min_month_obs=args.min_month_obs, min_bucket_obs=args.min_bucket_obs))
+    elif args.cmd == "macro-interactions":
+        _print(run_macro_interaction_diagnostics(root, min_month_obs=args.min_month_obs, quantiles=args.quantiles))
     elif args.cmd == "robustness-diagnostics":
         _print(run_robustness_diagnostics(root))
     elif args.cmd == "statistical-validation":

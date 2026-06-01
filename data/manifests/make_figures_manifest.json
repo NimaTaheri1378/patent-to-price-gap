@@ -1,6 +1,6 @@
 {
   "command": "make-figures",
-  "created_utc": "2026-06-01T10:09:54+00:00",
+  "created_utc": "2026-06-01T10:27:06+00:00",
   "figures": [
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/decile_long_short.png",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/decile_long_short.svg",
@@ -29,6 +29,9 @@
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/state_dependent_sorts.png",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/state_dependent_sorts.svg",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/state_dependent_sorts.pdf",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/macro_interactions.png",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/macro_interactions.svg",
+    "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/macro_interactions.pdf",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_heterogeneity.png",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_heterogeneity.svg",
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/event_heterogeneity.pdf",
@@ -130,7 +133,7 @@
     "/scratch/nt612/Github/Patent-to-Price Gap/outputs/figures/patent_citation_map.pdf"
   ],
   "git_sha": null,
-  "pid": 1497078,
+  "pid": 1497934,
   "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
   "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
   "root": "/scratch/nt612/Github/Patent-to-Price Gap"
