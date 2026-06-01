@@ -542,6 +542,75 @@ def run_make_figures(root: str | None = None) -> dict:
                 _save_all(fig, fig_dir, "feature_ablation_high_low", outputs)
                 plt.close(fig)
 
+    ablation_cost_path = paths.outputs / "tables" / "feature_ablation_costs.parquet"
+    if ablation_cost_path.exists():
+        costs = pd.read_parquet(ablation_cost_path)
+        required = {"model", "feature_group", "cost_bps_one_way", "net_annualized_return"}
+        if not costs.empty and required.issubset(costs.columns):
+            order = {"controls_only": 0, "wrds_patent": 1, "semantic_patent": 2, "full": 3}
+            use = costs.copy()
+            use["order"] = use["feature_group"].map(order).fillna(99).astype(int)
+            models = use["model"].drop_duplicates().tolist()
+            fig, axes = plt.subplots(len(models), 1, figsize=(8.8, max(4.4, 3.3 * len(models))), sharex=True, constrained_layout=True)
+            if len(models) == 1:
+                axes = [axes]
+            palette = {"controls_only": "#455a64", "wrds_patent": "#26547c", "semantic_patent": "#2f6f5e", "full": "#b35c44"}
+            for ax, model in zip(axes, models):
+                model_data = use[use["model"].eq(model)].sort_values(["order", "cost_bps_one_way"])
+                for feature_group, group in model_data.groupby("feature_group", sort=False):
+                    ax.plot(
+                        group["cost_bps_one_way"],
+                        group["net_annualized_return"],
+                        marker="o",
+                        lw=1.8,
+                        label=_pretty_label(str(feature_group)),
+                        color=palette.get(str(feature_group)),
+                    )
+                ax.axhline(0, color="black", lw=0.8)
+                ax.set_title(f"{_model_label(model)} net high-minus-low")
+                ax.set_ylabel("Annualized net return")
+                ax.legend(frameon=False, fontsize=8, loc="best")
+            axes[-1].set_xlabel("One-way transaction cost, bps")
+            fig.suptitle("Feature Ablation: Transaction-Cost Frontier", y=1.02, fontsize=12)
+            _save_all(fig, fig_dir, "feature_ablation_costs", outputs)
+            plt.close(fig)
+
+    ablation_alpha_path = paths.outputs / "tables" / "feature_ablation_alpha.parquet"
+    if ablation_alpha_path.exists():
+        alpha = pd.read_parquet(ablation_alpha_path)
+        required = {"model", "feature_group", "spec", "alpha_annualized"}
+        if not alpha.empty and required.issubset(alpha.columns):
+            spec_order = ["ff5_mom", "ff5", "ff3", "capm"]
+            use = alpha[alpha["spec"].isin(spec_order)].copy()
+            if not use.empty:
+                use["spec_order"] = use["spec"].map({spec: idx for idx, spec in enumerate(spec_order)})
+                use = use.sort_values(["model", "feature_group", "spec_order"]).drop_duplicates(["model", "feature_group"])
+                order = {"controls_only": 0, "wrds_patent": 1, "semantic_patent": 2, "full": 3}
+                use["order"] = use["feature_group"].map(order).fillna(99).astype(int)
+                use["plot_label"] = use["model"].map(_model_label) + " / " + use["feature_group"].map(_pretty_label)
+                use = use.sort_values(["model", "order"])
+                fig, ax = plt.subplots(figsize=(8.8, max(4.4, 0.38 * len(use) + 1.5)), constrained_layout=True)
+                values = pd.to_numeric(use["alpha_annualized"], errors="coerce")
+                colors = np.where(values.fillna(0) >= 0, "#2f6f5e", "#b35c44")
+                ax.barh(use["plot_label"], values, color=colors)
+                ax.axvline(0, color="black", lw=0.8)
+                spec_label = _pretty_label(str(use["spec"].iloc[0])) if use["spec"].nunique() == 1 else "Best available"
+                ax.set_title(f"Feature Ablation: {spec_label} Alpha")
+                ax.set_xlabel("Annualized alpha")
+                xmin, xmax = ax.get_xlim()
+                span = xmax - xmin if xmax > xmin else 1.0
+                ax.set_xlim(xmin - 0.16 * span, xmax + 0.16 * span)
+                xmin, xmax = ax.get_xlim()
+                span = xmax - xmin
+                if "alpha_tstat_hac" in use.columns:
+                    for y, row in enumerate(use.itertuples(index=False)):
+                        val = float(row.alpha_annualized) if pd.notna(row.alpha_annualized) else 0.0
+                        tstat = getattr(row, "alpha_tstat_hac", np.nan)
+                        if pd.notna(tstat):
+                            ax.text(val + (0.018 * span if val >= 0 else -0.018 * span), y, f"t={tstat:.2f}", va="center", ha="left" if val >= 0 else "right", fontsize=8)
+                _save_all(fig, fig_dir, "feature_ablation_alpha", outputs)
+                plt.close(fig)
+
     robustness_path = paths.outputs / "tables" / "robustness_summary.parquet"
     if robustness_path.exists():
         robust = pd.read_parquet(robustness_path)

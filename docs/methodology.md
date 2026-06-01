@@ -19,7 +19,7 @@ The model ladder is deliberately ordered from interpretable to flexible: portfol
 
 The strict walk-forward stage predicts each target year using only earlier information. For target year `Y`, the model selection window trains through `Y-2`, validates on `Y-1`, refits through `Y-1`, and predicts all firm-months in `Y`. The current WRDS entitlement begins in 2011, so the realized annual OOS window is 2015-2019 rather than the longer 1990-2025 design in the original proposal.
 
-The feature-ablation stage applies the same target-year split to four nested information sets: standard firm/macro/attention controls, controls plus WRDS patent proxies, controls plus semantic patent features, and the full feature set. This keeps the incremental patent-feature comparison on the same out-of-sample footing as the main walk-forward models.
+The feature-ablation stage applies the same target-year split to four nested information sets: standard firm/macro/attention controls, controls plus WRDS patent proxies, controls plus semantic patent features, and the full feature set. This keeps the incremental patent-feature comparison on the same out-of-sample footing as the main walk-forward models. The same ablation portfolios are also evaluated with monthly turnover, net returns under one-way transaction-cost grids, and HAC factor alphas against CAPM, FF3, FF5, and FF5 plus momentum factors.
 
 ## Empirical Extensions
 
@@ -33,4 +33,4 @@ The portfolio-sleeves layer implements the proposal's broad, patent-intensive, a
 
 ## Evaluation
 
-The evaluation stack reports rank IC, OOS R2, decile monotonicity, factor-adjusted alpha, turnover, transaction-cost sensitivity, sleeve-level economics, event drift, robustness by sample and controls, capacity by dollar-volume tercile, bootstrap uncertainty, placebo fit, calibration, interpretability, and visual diagnostics. Random cross-validation is not used.
+The evaluation stack reports rank IC, OOS R2, decile monotonicity, factor-adjusted alpha, turnover, transaction-cost sensitivity, sleeve-level and feature-ablation economics, event drift, robustness by sample and controls, capacity by dollar-volume tercile, bootstrap uncertainty, placebo fit, calibration, interpretability, and visual diagnostics. Random cross-validation is not used.

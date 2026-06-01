@@ -128,6 +128,7 @@ def main() -> None:
     ablation.add_argument("--models", default="elastic_net,lightgbm")
     ablation.add_argument("--cpu-threads", type=int, default=8)
     ablation.add_argument("--min-month-obs", type=int, default=30)
+    ablation.add_argument("--cost-bps", default="5,10,25,50")
     sub.add_parser("robustness-diagnostics", parents=[root_parent], help="Run microcap, liquidity, delay, industry-neutral, and capacity diagnostics")
     stats = sub.add_parser("statistical-validation", parents=[root_parent], help="Run bootstrap, subperiod, placebo, model-comparison, and calibration diagnostics")
     stats.add_argument("--block-length", type=int, default=6)
@@ -225,7 +226,8 @@ def main() -> None:
         _print(run_walk_forward_models(root, optuna_trials=args.optuna_trials, min_train_months=args.min_train_months, models=models, cpu_threads=args.cpu_threads))
     elif args.cmd == "feature-ablation":
         models = [x.strip() for x in args.models.split(",") if x.strip()]
-        _print(run_feature_ablation(root, optuna_trials=args.optuna_trials, min_train_months=args.min_train_months, models=models, cpu_threads=args.cpu_threads, min_month_obs=args.min_month_obs))
+        costs = [int(x.strip()) for x in args.cost_bps.split(",") if x.strip()]
+        _print(run_feature_ablation(root, optuna_trials=args.optuna_trials, min_train_months=args.min_train_months, models=models, cpu_threads=args.cpu_threads, min_month_obs=args.min_month_obs, cost_bps=costs))
     elif args.cmd == "robustness-diagnostics":
         _print(run_robustness_diagnostics(root))
     elif args.cmd == "statistical-validation":

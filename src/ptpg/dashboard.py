@@ -198,6 +198,62 @@ def _feature_ablation_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Feature Ablation</h2>{_fig_html(fig, include_js, "ptpg-feature-ablation")}</section>'
 
 
+def _feature_ablation_economics_card(paths, include_js: bool) -> str:
+    economics = _read_table(paths, "feature_ablation_economics")
+    required = {"model", "feature_group", "net_annualized_return_preferred_cost", "preferred_cost_bps_one_way"}
+    if economics.empty or not required.issubset(economics.columns):
+        return _empty_card("Ablation Economics", "No feature-ablation cost or alpha table found.")
+    use = economics.copy()
+    order = {"controls_only": 0, "wrds_patent": 1, "semantic_patent": 2, "full": 3}
+    use["order"] = use["feature_group"].map(order).fillna(99).astype(int)
+    use["plot_label"] = use["model"].astype(str).str.replace("_", " ", regex=False).str.title() + " / " + use["feature_group"].map(lambda x: FEATURE_GROUP_LABELS.get(str(x), str(x).replace("_", " ").title()))
+    use["net_return"] = pd.to_numeric(use["net_annualized_return_preferred_cost"], errors="coerce")
+    use = use.dropna(subset=["net_return"]).sort_values(["model", "order"])
+    if use.empty:
+        return _empty_card("Ablation Economics", "Feature-ablation economics table has no plottable returns.")
+    cost = int(pd.to_numeric(use["preferred_cost_bps_one_way"], errors="coerce").dropna().iloc[0])
+    fig = go.Figure()
+    custom = np.column_stack(
+        [
+            pd.to_numeric(use.get("net_tstat_hac_preferred_cost", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan),
+            pd.to_numeric(use.get("mean_turnover", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan),
+        ]
+    )
+    fig.add_trace(
+        go.Bar(
+            name=f"Net, {cost} bps",
+            x=use["net_return"],
+            y=use["plot_label"],
+            orientation="h",
+            marker_color=_bar_colors(use["net_return"]),
+            customdata=custom,
+            hovertemplate="%{y}<br>Net return: %{x:.2%}<br>t-stat: %{customdata[0]:.2f}<br>Turnover: %{customdata[1]:.2%}<extra></extra>",
+        )
+    )
+    if "preferred_alpha_annualized" in use.columns:
+        alpha = pd.to_numeric(use["preferred_alpha_annualized"], errors="coerce")
+        if alpha.notna().any():
+            fig.add_trace(
+                go.Scatter(
+                    name="Factor alpha",
+                    x=alpha,
+                    y=use["plot_label"],
+                    mode="markers",
+                    marker=dict(color="#455a64", size=8, symbol="diamond"),
+                    hovertemplate="%{y}<br>Alpha: %{x:.2%}<extra></extra>",
+                )
+            )
+    fig.update_layout(
+        title="Net Returns and Factor Alphas by Feature Set",
+        xaxis_title="Annualized return",
+        yaxis_title="",
+        height=max(430, 52 * len(use) + 130),
+        margin=dict(l=230, r=30, t=55, b=45),
+    )
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Ablation Economics</h2>{_fig_html(fig, include_js, "ptpg-feature-ablation-economics")}</section>'
+
+
 def _portfolio_sleeves_card(paths, include_js: bool) -> str:
     summary = _read_table(paths, "portfolio_sleeve_summary")
     costs = _read_table(paths, "portfolio_sleeve_costs")
@@ -492,6 +548,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _robustness_card(paths, include_js=False),
         _walk_forward_card(paths, include_js=False),
         _feature_ablation_card(paths, include_js=False),
+        _feature_ablation_economics_card(paths, include_js=False),
         _portfolio_sleeves_card(paths, include_js=False),
         _queue_timing_card(paths, include_js=False),
         _pretrend_card(paths, include_js=False),

@@ -5,6 +5,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
 
 from .data_io import write_parquet
 from .manifest import base_manifest, write_json
@@ -73,6 +74,8 @@ INTERACTION_FEATURES = [
 ]
 
 FORBIDDEN_FEATURE_TOKENS = ("forward_cite", "future")
+FACTOR_COLS = ["mktrf", "smb", "hml", "rmw", "cma", "umd"]
+DEFAULT_COST_BPS = [5, 10, 25, 50]
 
 
 def _dedupe(values: list[str]) -> list[str]:
@@ -143,7 +146,9 @@ def _decile_returns(predictions: pd.DataFrame, min_month_obs: int) -> pd.DataFra
     rows: list[dict[str, Any]] = []
     if predictions.empty:
         return pd.DataFrame()
-    for (model, feature_group, month), g in predictions.dropna(subset=["prediction", "excess_next_ret"]).groupby(["model", "feature_group", "month"]):
+    prev_sets: dict[tuple[str, str], tuple[set[str], set[str]]] = {}
+    use = predictions.dropna(subset=["prediction", "excess_next_ret"]).sort_values(["model", "feature_group", "month"])
+    for (model, feature_group, month), g in use.groupby(["model", "feature_group", "month"], sort=True):
         if len(g) < min_month_obs or g["prediction"].nunique() < 10:
             continue
         g = g.copy()
@@ -152,6 +157,17 @@ def _decile_returns(predictions: pd.DataFrame, min_month_obs: int) -> pd.DataFra
         except ValueError:
             continue
         means = g.groupby("decile")["excess_next_ret"].mean()
+        long_names = set(g.loc[g["decile"].eq(10), "permno"].astype(str))
+        short_names = set(g.loc[g["decile"].eq(1), "permno"].astype(str))
+        key = (str(model), str(feature_group))
+        if key not in prev_sets:
+            turnover = 1.0
+        else:
+            prev_long, prev_short = prev_sets[key]
+            long_turn = 1 - len(long_names & prev_long) / max(len(long_names), 1)
+            short_turn = 1 - len(short_names & prev_short) / max(len(short_names), 1)
+            turnover = float((long_turn + short_turn) / 2)
+        prev_sets[key] = (long_names, short_names)
         rows.append(
             {
                 "model": model,
@@ -161,6 +177,7 @@ def _decile_returns(predictions: pd.DataFrame, min_month_obs: int) -> pd.DataFra
                 "high_low": means.get(10, np.nan) - means.get(1, np.nan),
                 "high": means.get(10, np.nan),
                 "low": means.get(1, np.nan),
+                "turnover": turnover,
                 "n": int(len(g)),
             }
         )
@@ -175,6 +192,105 @@ def _tstat(values: pd.Series) -> float | None:
     if len(clean) <= 2 or clean.std(ddof=1) <= 0:
         return None
     return float(clean.mean() / (clean.std(ddof=1) / np.sqrt(len(clean))))
+
+
+def _nw_summary(values: pd.Series, maxlags: int = 6) -> dict[str, float | int | None]:
+    clean = pd.to_numeric(values, errors="coerce").replace([np.inf, -np.inf], np.nan).dropna()
+    if clean.empty:
+        return {"mean": None, "tstat": None, "n": 0}
+    if len(clean) <= 2 or clean.std(ddof=1) <= 0:
+        return {"mean": float(clean.mean()), "tstat": None, "n": int(len(clean))}
+    fit = sm.OLS(clean.astype(float), np.ones((len(clean), 1))).fit(
+        cov_type="HAC",
+        cov_kwds={"maxlags": min(maxlags, len(clean) - 1)},
+    )
+    return {"mean": float(clean.mean()), "tstat": float(fit.tvalues.iloc[0]), "n": int(len(clean))}
+
+
+def _perf_stats(returns: pd.Series) -> dict[str, float | None]:
+    r = pd.to_numeric(returns, errors="coerce").replace([np.inf, -np.inf], np.nan).dropna()
+    if r.empty:
+        return {"mean_return": None, "annualized_return": None, "volatility": None, "sharpe": None, "max_drawdown": None}
+    mean = float(r.mean())
+    ann = float(mean * 12)
+    vol = float(r.std(ddof=1) * np.sqrt(12)) if len(r) > 1 else None
+    wealth = (1 + r).cumprod()
+    drawdown = wealth / wealth.cummax() - 1
+    return {
+        "mean_return": mean,
+        "annualized_return": ann,
+        "volatility": vol,
+        "sharpe": float(ann / vol) if vol and vol > 0 else None,
+        "max_drawdown": float(drawdown.min()) if len(drawdown) else None,
+    }
+
+
+def _costs(deciles: pd.DataFrame, cost_bps: list[int]) -> pd.DataFrame:
+    if deciles.empty or not {"high_low", "turnover"}.issubset(deciles.columns):
+        return pd.DataFrame()
+    rows: list[dict[str, Any]] = []
+    for (model, feature_group), group in deciles.groupby(["model", "feature_group"]):
+        for cost in cost_bps:
+            net = pd.to_numeric(group["high_low"], errors="coerce") - pd.to_numeric(group["turnover"], errors="coerce").fillna(0) * (2 * int(cost) / 10_000)
+            nw = _nw_summary(net)
+            perf = _perf_stats(net)
+            rows.append(
+                {
+                    "model": model,
+                    "feature_group": feature_group,
+                    "model_group": _model_group_key(str(model), str(feature_group)),
+                    "cost_bps_one_way": int(cost),
+                    "net_mean_return": perf["mean_return"],
+                    "net_annualized_return": perf["annualized_return"],
+                    "net_sharpe": perf["sharpe"],
+                    "net_max_drawdown": perf["max_drawdown"],
+                    "net_tstat_hac": nw["tstat"],
+                    "n_months": nw["n"],
+                    "mean_turnover": float(pd.to_numeric(group["turnover"], errors="coerce").mean()),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def _factor_alpha(deciles: pd.DataFrame, panel: pd.DataFrame) -> pd.DataFrame:
+    if deciles.empty or not {"month", "high_low"}.issubset(deciles.columns):
+        return pd.DataFrame()
+    factor_cols = [col for col in FACTOR_COLS if col in panel.columns]
+    if "mktrf" not in factor_cols:
+        return pd.DataFrame()
+    factors = panel[["month", *factor_cols]].drop_duplicates("month")
+    specs = {
+        "capm": ["mktrf"],
+        "ff3": ["mktrf", "smb", "hml"],
+        "ff5": ["mktrf", "smb", "hml", "rmw", "cma"],
+        "ff5_mom": ["mktrf", "smb", "hml", "rmw", "cma", "umd"],
+    }
+    rows: list[dict[str, Any]] = []
+    for (model, feature_group), group in deciles.groupby(["model", "feature_group"]):
+        data = group.merge(factors, on="month", how="left")
+        for spec, cols in specs.items():
+            if any(col not in data.columns for col in cols):
+                continue
+            reg = data[["high_low", *cols]].replace([np.inf, -np.inf], np.nan).dropna()
+            if len(reg) < 24:
+                continue
+            fit = sm.OLS(reg["high_low"].astype(float), sm.add_constant(reg[cols].astype(float), has_constant="add")).fit(
+                cov_type="HAC",
+                cov_kwds={"maxlags": min(6, len(reg) - 1)},
+            )
+            rows.append(
+                {
+                    "model": model,
+                    "feature_group": feature_group,
+                    "model_group": _model_group_key(str(model), str(feature_group)),
+                    "spec": spec,
+                    "alpha_monthly": float(fit.params.get("const", np.nan)),
+                    "alpha_annualized": float(fit.params.get("const", np.nan) * 12),
+                    "alpha_tstat_hac": float(fit.tvalues.get("const", np.nan)),
+                    "n_months": int(len(reg)),
+                }
+            )
+    return pd.DataFrame(rows)
 
 
 def _summary(predictions: pd.DataFrame, metrics: pd.DataFrame, deciles: pd.DataFrame, rank_ic: pd.DataFrame, groups: dict[str, list[str]]) -> pd.DataFrame:
@@ -201,6 +317,7 @@ def _summary(predictions: pd.DataFrame, metrics: pd.DataFrame, deciles: pd.DataF
                 "monthly_rank_ic_tstat": _tstat(monthly["rank_ic"]) if not monthly.empty else None,
                 "annualized_high_low": float(dec["high_low"].mean() * 12) if not dec.empty else None,
                 "high_low_tstat": _tstat(dec["high_low"]) if not dec.empty else None,
+                "mean_turnover": float(pd.to_numeric(dec["turnover"], errors="coerce").mean()) if not dec.empty and "turnover" in dec else None,
                 "target_years": sorted(int(x) for x in years),
             }
         )
@@ -222,6 +339,50 @@ def _summary(predictions: pd.DataFrame, metrics: pd.DataFrame, deciles: pd.DataF
     return summary.sort_values(["model", "feature_group_order"]).drop(columns=["feature_group_order"])
 
 
+def _economics_summary(summary: pd.DataFrame, costs: pd.DataFrame, alpha: pd.DataFrame) -> pd.DataFrame:
+    if summary.empty:
+        return pd.DataFrame()
+    econ = summary[
+        [
+            "model",
+            "feature_group",
+            "model_group",
+            "annualized_high_low",
+            "high_low_tstat",
+            "mean_turnover",
+            "mean_monthly_rank_ic",
+            "monthly_rank_ic_tstat",
+        ]
+    ].copy()
+    if not costs.empty and {"cost_bps_one_way", "net_annualized_return"}.issubset(costs.columns):
+        preferred_cost = 10 if 10 in set(costs["cost_bps_one_way"].astype(int)) else int(costs["cost_bps_one_way"].astype(int).min())
+        net = costs[costs["cost_bps_one_way"].astype(int).eq(preferred_cost)][
+            ["model", "feature_group", "net_annualized_return", "net_tstat_hac", "net_sharpe", "cost_bps_one_way"]
+        ].copy()
+        net = net.rename(
+            columns={
+                "net_annualized_return": "net_annualized_return_preferred_cost",
+                "net_tstat_hac": "net_tstat_hac_preferred_cost",
+                "net_sharpe": "net_sharpe_preferred_cost",
+                "cost_bps_one_way": "preferred_cost_bps_one_way",
+            }
+        )
+        econ = econ.merge(net, on=["model", "feature_group"], how="left")
+    if not alpha.empty and {"spec", "alpha_annualized"}.issubset(alpha.columns):
+        spec_order = ["ff5_mom", "ff5", "ff3", "capm"]
+        use = alpha[alpha["spec"].isin(spec_order)].copy()
+        if not use.empty:
+            use["spec_order"] = use["spec"].map({spec: idx for idx, spec in enumerate(spec_order)})
+            use = use.sort_values(["model", "feature_group", "spec_order"]).drop_duplicates(["model", "feature_group"])
+            use = use[["model", "feature_group", "spec", "alpha_annualized", "alpha_tstat_hac"]].rename(
+                columns={"spec": "alpha_spec", "alpha_annualized": "preferred_alpha_annualized", "alpha_tstat_hac": "preferred_alpha_tstat_hac"}
+            )
+            econ = econ.merge(use, on=["model", "feature_group"], how="left")
+    order = {"controls_only": 0, "wrds_patent": 1, "semantic_patent": 2, "full": 3}
+    econ["feature_group_order"] = econ["feature_group"].map(order).fillna(99).astype(int)
+    return econ.sort_values(["model", "feature_group_order"]).drop(columns=["feature_group_order"])
+
+
 def _json_selection(selected: dict[str, Any]) -> str:
     return json.dumps(selected, sort_keys=True, default=str)
 
@@ -233,11 +394,13 @@ def run_feature_ablation(
     models: list[str] | None = None,
     cpu_threads: int = 8,
     min_month_obs: int = 30,
+    cost_bps: list[int] | None = None,
 ) -> dict[str, Any]:
     paths = load_paths(root)
     manifest = base_manifest(paths.root, "feature-ablation")
     panel, _ = _load_panel(paths)
     models = models or ["elastic_net", "lightgbm"]
+    cost_bps = cost_bps or DEFAULT_COST_BPS
     groups = _feature_groups(panel)
     if not groups:
         manifest.update({"status": "no_features", "panel_rows": int(len(panel))})
@@ -320,20 +483,29 @@ def run_feature_ablation(
     metrics = pd.DataFrame(metric_rows)
     rank_ic = _monthly_rank_ic(predictions, min_month_obs=min_month_obs)
     deciles = _decile_returns(predictions, min_month_obs=min_month_obs)
+    costs = _costs(deciles, cost_bps=cost_bps)
+    alpha = _factor_alpha(deciles, panel)
     summary = _summary(predictions, metrics, deciles, rank_ic, groups) if not predictions.empty else pd.DataFrame()
+    economics = _economics_summary(summary, costs, alpha) if not summary.empty else pd.DataFrame()
 
     output_paths = {
         "predictions": paths.outputs / "predictions" / "feature_ablation_predictions.parquet",
         "metrics": paths.outputs / "tables" / "feature_ablation_metrics.parquet",
         "monthly_rank_ic": paths.outputs / "tables" / "feature_ablation_rank_ic.parquet",
         "deciles": paths.outputs / "tables" / "feature_ablation_deciles.parquet",
+        "costs": paths.outputs / "tables" / "feature_ablation_costs.parquet",
+        "alpha": paths.outputs / "tables" / "feature_ablation_alpha.parquet",
         "summary": paths.outputs / "tables" / "feature_ablation_summary.parquet",
+        "economics": paths.outputs / "tables" / "feature_ablation_economics.parquet",
     }
     write_parquet(predictions, output_paths["predictions"])
     write_parquet(metrics, output_paths["metrics"])
     write_parquet(rank_ic, output_paths["monthly_rank_ic"])
     write_parquet(deciles, output_paths["deciles"])
+    write_parquet(costs, output_paths["costs"])
+    write_parquet(alpha, output_paths["alpha"])
     write_parquet(summary, output_paths["summary"])
+    write_parquet(economics, output_paths["economics"])
 
     manifest.update(
         {
@@ -344,9 +516,13 @@ def run_feature_ablation(
             "optuna_trials": int(optuna_trials),
             "min_train_months": int(min_train_months),
             "min_month_obs": int(min_month_obs),
+            "cost_bps": [int(x) for x in cost_bps],
             "candidate_years": candidate_years,
             "predictions_rows": int(len(predictions)),
             "metric_rows": int(len(metrics)),
+            "cost_rows": int(len(costs)),
+            "alpha_rows": int(len(alpha)),
+            "economics_rows": int(len(economics)),
             "summary": summary.to_dict(orient="records") if not summary.empty else [],
             "outputs": {name: str(path) for name, path in output_paths.items()},
         }

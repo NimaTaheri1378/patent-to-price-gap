@@ -17,6 +17,12 @@ def test_feature_ablation_builds_strict_group_comparisons(tmp_path: Path) -> Non
     rows = []
     for month_idx, month in enumerate(pd.date_range("2011-01-31", "2016-12-31", freq="ME")):
         month_effect = np.sin(month_idx / 4) * 0.0005
+        mktrf = np.sin(month_idx / 5) * 0.01
+        smb = np.cos(month_idx / 7) * 0.006
+        hml = np.sin(month_idx / 9) * 0.005
+        rmw = np.cos(month_idx / 11) * 0.004
+        cma = np.sin(month_idx / 13) * 0.003
+        umd = np.cos(month_idx / 6) * 0.007
         for firm_idx in range(80):
             control = ((firm_idx * 5) % 23 - 11) / 11
             wrds = ((firm_idx * 7) % 29 - 14) / 14
@@ -41,6 +47,12 @@ def test_feature_ablation_builds_strict_group_comparisons(tmp_path: Path) -> Non
                     "novelty_market": semantic * 0.4,
                     "crowding_local": -semantic * 0.3,
                     "obsolescence_hazard": semantic * 0.2,
+                    "mktrf": mktrf,
+                    "smb": smb,
+                    "hml": hml,
+                    "rmw": rmw,
+                    "cma": cma,
+                    "umd": umd,
                     "excess_next_ret": semantic * 0.015 + control * 0.001 + month_effect,
                 }
             )
@@ -53,11 +65,16 @@ def test_feature_ablation_builds_strict_group_comparisons(tmp_path: Path) -> Non
         min_train_months=12,
         cpu_threads=1,
         min_month_obs=20,
+        cost_bps=[5, 25],
     )
 
     preds = pd.read_parquet(tmp_path / "outputs" / "predictions" / "feature_ablation_predictions.parquet")
     metrics = pd.read_parquet(tmp_path / "outputs" / "tables" / "feature_ablation_metrics.parquet")
     summary = pd.read_parquet(tmp_path / "outputs" / "tables" / "feature_ablation_summary.parquet")
+    deciles = pd.read_parquet(tmp_path / "outputs" / "tables" / "feature_ablation_deciles.parquet")
+    costs = pd.read_parquet(tmp_path / "outputs" / "tables" / "feature_ablation_costs.parquet")
+    alpha = pd.read_parquet(tmp_path / "outputs" / "tables" / "feature_ablation_alpha.parquet")
+    economics = pd.read_parquet(tmp_path / "outputs" / "tables" / "feature_ablation_economics.parquet")
 
     assert manifest["status"] == "ok"
     assert {"controls_only", "wrds_patent", "semantic_patent", "full"}.issubset(set(summary["feature_group"]))
@@ -66,3 +83,9 @@ def test_feature_ablation_builds_strict_group_comparisons(tmp_path: Path) -> Non
     assert metrics.loc[metrics["target_year"] == 2013, "valid_year"].iloc[0] == 2012
     assert summary["delta_mean_monthly_rank_ic_vs_controls"].notna().any()
     assert (summary["feature_count"] > 0).all()
+    assert deciles["turnover"].between(0, 1).all()
+    assert set(costs["cost_bps_one_way"]) == {5, 25}
+    use = costs[(costs["model"].eq("elastic_net")) & (costs["feature_group"].eq("semantic_patent"))]
+    assert use.loc[use["cost_bps_one_way"].eq(25), "net_annualized_return"].iloc[0] < use.loc[use["cost_bps_one_way"].eq(5), "net_annualized_return"].iloc[0]
+    assert {"capm", "ff3", "ff5", "ff5_mom"}.intersection(set(alpha["spec"]))
+    assert economics["preferred_alpha_annualized"].notna().any()
