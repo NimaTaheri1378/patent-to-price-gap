@@ -673,7 +673,8 @@ def _feature_ablation_economics_card(paths, include_js: bool) -> str:
     use = economics.copy()
     order = {"controls_only": 0, "wrds_patent": 1, "semantic_patent": 2, "full": 3}
     use["order"] = use["feature_group"].map(order).fillna(99).astype(int)
-    use["plot_label"] = use["model"].astype(str).str.replace("_", " ", regex=False).str.title() + " / " + use["feature_group"].map(lambda x: FEATURE_GROUP_LABELS.get(str(x), str(x).replace("_", " ").title()))
+    model_labels = use["model"].map({"lightgbm": "LightGBM", "elastic_net": "Elastic Net"}).fillna(use["model"].astype(str).str.replace("_", " ", regex=False).str.title())
+    use["plot_label"] = model_labels + " / " + use["feature_group"].map(lambda x: FEATURE_GROUP_LABELS.get(str(x), str(x).replace("_", " ").title()))
     use["net_return"] = pd.to_numeric(use["net_annualized_return_preferred_cost"], errors="coerce")
     use = use.dropna(subset=["net_return"]).sort_values(["model", "order"])
     if use.empty:
@@ -719,6 +720,57 @@ def _feature_ablation_economics_card(paths, include_js: bool) -> str:
     )
     fig.add_vline(x=0, line_width=1, line_color="#222")
     return f'<section class="card"><h2>Ablation Economics</h2>{_fig_html(fig, include_js, "ptpg-feature-ablation-economics")}</section>'
+
+
+def _feature_increment_card(paths, include_js: bool) -> str:
+    incremental = _read_table(paths, "feature_ablation_incremental_summary")
+    required = {"model", "feature_group", "return_type", "incremental_annualized_return", "incremental_tstat_hac"}
+    if incremental.empty or not required.issubset(incremental.columns):
+        return _empty_card("Patent Increment", "No paired patent-over-controls contribution table found.")
+    use = incremental[incremental["return_type"].eq("net")].copy()
+    if "cost_bps_one_way" in use.columns:
+        costs = pd.to_numeric(use["cost_bps_one_way"], errors="coerce").dropna()
+        if not costs.empty:
+            cost = 10 if 10 in set(costs.astype(int)) else int(costs.min())
+            use = use[pd.to_numeric(use["cost_bps_one_way"], errors="coerce").eq(cost)]
+        else:
+            cost = 0
+    else:
+        cost = 0
+    if use.empty:
+        return _empty_card("Patent Increment", "Paired contribution rows had no plottable net returns.")
+    order = {"wrds_patent": 1, "semantic_patent": 2, "full": 3}
+    use["order"] = use["feature_group"].map(order).fillna(99).astype(int)
+    model_labels = use["model"].map({"lightgbm": "LightGBM", "elastic_net": "Elastic Net"}).fillna(use["model"].astype(str).str.replace("_", " ", regex=False).str.title())
+    use["plot_label"] = model_labels + " / " + use["feature_group"].map(lambda x: FEATURE_GROUP_LABELS.get(str(x), str(x).replace("_", " ").title()))
+    use = use.sort_values(["model", "order"])
+    custom = np.column_stack(
+        [
+            pd.to_numeric(use.get("incremental_tstat_hac", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan),
+            pd.to_numeric(use.get("group_annualized_return", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan),
+            pd.to_numeric(use.get("control_annualized_return", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan),
+        ]
+    )
+    values = pd.to_numeric(use["incremental_annualized_return"], errors="coerce")
+    fig = go.Figure(
+        go.Bar(
+            x=values,
+            y=use["plot_label"],
+            orientation="h",
+            marker_color=_bar_colors(values),
+            customdata=custom,
+            hovertemplate="%{y}<br>Increment: %{x:.2%}<br>t-stat: %{customdata[0]:.2f}<br>Feature return: %{customdata[1]:.2%}<br>Controls return: %{customdata[2]:.2%}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        title=f"Paired Patent-Feature Increment Over Controls ({cost} bps)",
+        xaxis_title="Annualized net return difference",
+        yaxis_title="",
+        height=max(430, 52 * len(use) + 120),
+        margin=dict(l=245, r=30, t=55, b=45),
+    )
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Patent Increment</h2>{_fig_html(fig, include_js, "ptpg-feature-increment")}</section>'
 
 
 def _portfolio_sleeves_card(paths, include_js: bool) -> str:
@@ -1027,6 +1079,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _strategy_selection_card(paths, include_js=False),
         _feature_ablation_card(paths, include_js=False),
         _feature_ablation_economics_card(paths, include_js=False),
+        _feature_increment_card(paths, include_js=False),
         _portfolio_sleeves_card(paths, include_js=False),
         _queue_timing_card(paths, include_js=False),
         _pretrend_card(paths, include_js=False),

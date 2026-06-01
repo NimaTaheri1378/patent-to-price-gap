@@ -1061,6 +1061,79 @@ def run_make_figures(root: str | None = None) -> dict:
                 _save_all(fig, fig_dir, "feature_ablation_alpha", outputs)
                 plt.close(fig)
 
+    incremental_path = paths.outputs / "tables" / "feature_ablation_incremental_summary.parquet"
+    incremental_alpha_path = paths.outputs / "tables" / "feature_ablation_incremental_alpha.parquet"
+    if incremental_path.exists():
+        incremental = pd.read_parquet(incremental_path)
+        required = {"model", "feature_group", "return_type", "incremental_annualized_return", "incremental_tstat_hac"}
+        if not incremental.empty and required.issubset(incremental.columns):
+            use = incremental[incremental["return_type"].eq("net")].copy()
+            if "cost_bps_one_way" in use.columns:
+                costs = pd.to_numeric(use["cost_bps_one_way"], errors="coerce").dropna()
+                if not costs.empty:
+                    preferred_cost = 10 if 10 in set(costs.astype(int)) else int(costs.min())
+                    use = use[pd.to_numeric(use["cost_bps_one_way"], errors="coerce").eq(preferred_cost)]
+            if not use.empty:
+                order = {"wrds_patent": 1, "semantic_patent": 2, "full": 3}
+                use["order"] = use["feature_group"].map(order).fillna(99).astype(int)
+                use["plot_label"] = use["model"].map(_model_label) + " / " + use["feature_group"].map(_pretty_label)
+                use["plot_label"] = use["plot_label"].map(lambda value: _wrap_axis_label(value, width=32))
+                use = use.sort_values(["model", "order"])
+                alpha = pd.DataFrame()
+                if incremental_alpha_path.exists():
+                    alpha = pd.read_parquet(incremental_alpha_path)
+                    if not alpha.empty and {"model", "feature_group", "return_type", "spec", "alpha_annualized"}.issubset(alpha.columns):
+                        alpha = alpha[(alpha["return_type"].eq("net")) & (alpha["spec"].eq("ff5_mom"))].copy()
+                        if "cost_bps_one_way" in alpha.columns and "cost_bps_one_way" in use.columns:
+                            cost_value = pd.to_numeric(use["cost_bps_one_way"], errors="coerce").dropna()
+                            if not cost_value.empty:
+                                alpha = alpha[pd.to_numeric(alpha["cost_bps_one_way"], errors="coerce").eq(float(cost_value.iloc[0]))]
+                fig, axes = plt.subplots(1, 2, figsize=(12.8, max(4.8, 0.44 * len(use) + 1.5)), sharey=True, constrained_layout=True)
+                values = pd.to_numeric(use["incremental_annualized_return"], errors="coerce")
+                colors = np.where(values.fillna(0) >= 0, "#2f6f5e", "#b35c44")
+                axes[0].barh(use["plot_label"], values, color=colors)
+                axes[0].axvline(0, color="black", lw=0.8)
+                axes[0].set_title("Net return increment")
+                axes[0].set_xlabel("Annualized return over controls")
+                xmin, xmax = axes[0].get_xlim()
+                span = xmax - xmin if xmax > xmin else 1.0
+                axes[0].set_xlim(xmin - 0.18 * span, xmax + 0.18 * span)
+                xmin, xmax = axes[0].get_xlim()
+                span = xmax - xmin
+                for y, row in enumerate(use.itertuples(index=False)):
+                    val = float(row.incremental_annualized_return) if pd.notna(row.incremental_annualized_return) else 0.0
+                    tstat = getattr(row, "incremental_tstat_hac", np.nan)
+                    if pd.notna(tstat):
+                        axes[0].text(val + (0.018 * span if val >= 0 else -0.018 * span), y, f"t={tstat:.2f}", va="center", ha="left" if val >= 0 else "right", fontsize=8)
+                if not alpha.empty:
+                    alpha_plot = use[["model", "feature_group", "plot_label", "order"]].merge(
+                        alpha[["model", "feature_group", "alpha_annualized", "alpha_tstat_hac"]],
+                        on=["model", "feature_group"],
+                        how="left",
+                    )
+                    alpha_values = pd.to_numeric(alpha_plot["alpha_annualized"], errors="coerce")
+                    alpha_colors = np.where(alpha_values.fillna(0) >= 0, "#2f6f5e", "#b35c44")
+                    axes[1].barh(alpha_plot["plot_label"], alpha_values, color=alpha_colors)
+                    axes[1].set_title("FF5 + momentum alpha increment")
+                    axes[1].set_xlabel("Annualized alpha over controls")
+                    xmin, xmax = axes[1].get_xlim()
+                    span = xmax - xmin if xmax > xmin else 1.0
+                    axes[1].set_xlim(xmin - 0.18 * span, xmax + 0.18 * span)
+                    xmin, xmax = axes[1].get_xlim()
+                    span = xmax - xmin
+                    for y, row in enumerate(alpha_plot.itertuples(index=False)):
+                        val = float(row.alpha_annualized) if pd.notna(row.alpha_annualized) else 0.0
+                        tstat = getattr(row, "alpha_tstat_hac", np.nan)
+                        if pd.notna(tstat):
+                            axes[1].text(val + (0.018 * span if val >= 0 else -0.018 * span), y, f"t={tstat:.2f}", va="center", ha="left" if val >= 0 else "right", fontsize=8)
+                else:
+                    axes[1].axis("off")
+                axes[1].axvline(0, color="black", lw=0.8)
+                cost_label = int(pd.to_numeric(use["cost_bps_one_way"], errors="coerce").dropna().iloc[0]) if "cost_bps_one_way" in use.columns and pd.to_numeric(use["cost_bps_one_way"], errors="coerce").notna().any() else 0
+                fig.suptitle(f"Patent Feature Increment Over Controls ({cost_label} bps one-way)", y=1.02, fontsize=12)
+                _save_all(fig, fig_dir, "feature_ablation_incremental", outputs)
+                plt.close(fig)
+
     robustness_path = paths.outputs / "tables" / "robustness_summary.parquet"
     if robustness_path.exists():
         robust = pd.read_parquet(robustness_path)

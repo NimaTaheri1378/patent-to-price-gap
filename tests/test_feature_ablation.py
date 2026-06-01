@@ -74,6 +74,8 @@ def test_feature_ablation_builds_strict_group_comparisons(tmp_path: Path) -> Non
     deciles = pd.read_parquet(tmp_path / "outputs" / "tables" / "feature_ablation_deciles.parquet")
     costs = pd.read_parquet(tmp_path / "outputs" / "tables" / "feature_ablation_costs.parquet")
     alpha = pd.read_parquet(tmp_path / "outputs" / "tables" / "feature_ablation_alpha.parquet")
+    incremental = pd.read_parquet(tmp_path / "outputs" / "tables" / "feature_ablation_incremental_summary.parquet")
+    incremental_alpha = pd.read_parquet(tmp_path / "outputs" / "tables" / "feature_ablation_incremental_alpha.parquet")
     economics = pd.read_parquet(tmp_path / "outputs" / "tables" / "feature_ablation_economics.parquet")
 
     assert manifest["status"] == "ok"
@@ -88,4 +90,15 @@ def test_feature_ablation_builds_strict_group_comparisons(tmp_path: Path) -> Non
     use = costs[(costs["model"].eq("elastic_net")) & (costs["feature_group"].eq("semantic_patent"))]
     assert use.loc[use["cost_bps_one_way"].eq(25), "net_annualized_return"].iloc[0] < use.loc[use["cost_bps_one_way"].eq(5), "net_annualized_return"].iloc[0]
     assert {"capm", "ff3", "ff5", "ff5_mom"}.intersection(set(alpha["spec"]))
+    assert manifest["incremental_summary_rows"] == len(incremental)
+    assert {"wrds_patent", "semantic_patent", "full"}.issubset(set(incremental["feature_group"]))
+    semantic_net = incremental[
+        (incremental["model"].eq("elastic_net"))
+        & (incremental["feature_group"].eq("semantic_patent"))
+        & (incremental["return_type"].eq("net"))
+        & (incremental["cost_bps_one_way"].eq(5))
+    ]
+    assert not semantic_net.empty
+    assert float(semantic_net["incremental_annualized_return"].iloc[0]) > 0
+    assert {"capm", "ff3", "ff5", "ff5_mom"}.intersection(set(incremental_alpha["spec"]))
     assert economics["preferred_alpha_annualized"].notna().any()

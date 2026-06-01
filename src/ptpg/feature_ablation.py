@@ -293,6 +293,159 @@ def _factor_alpha(deciles: pd.DataFrame, panel: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _incremental_returns(deciles: pd.DataFrame, cost_bps: list[int]) -> pd.DataFrame:
+    required = {"model", "feature_group", "month", "high_low", "turnover"}
+    if deciles.empty or not required.issubset(deciles.columns):
+        return pd.DataFrame()
+    rows: list[dict[str, Any]] = []
+    use = deciles.copy()
+    use["month"] = pd.to_datetime(use["month"])
+    for model, model_rows in use.groupby("model"):
+        controls = model_rows[model_rows["feature_group"].eq("controls_only")][["month", "high_low", "turnover"]].copy()
+        if controls.empty:
+            continue
+        controls = controls.rename(columns={"high_low": "control_high_low", "turnover": "control_turnover"})
+        for feature_group, group in model_rows[~model_rows["feature_group"].eq("controls_only")].groupby("feature_group"):
+            paired = group.merge(controls, on="month", how="inner")
+            if paired.empty:
+                continue
+            group_gross = pd.to_numeric(paired["high_low"], errors="coerce")
+            control_gross = pd.to_numeric(paired["control_high_low"], errors="coerce")
+            group_turn = pd.to_numeric(paired["turnover"], errors="coerce").fillna(0.0)
+            control_turn = pd.to_numeric(paired["control_turnover"], errors="coerce").fillna(0.0)
+            gross_diff = group_gross - control_gross
+            for row_idx, row in enumerate(paired.itertuples(index=False)):
+                rows.append(
+                    {
+                        "model": str(model),
+                        "feature_group": str(feature_group),
+                        "base_feature_group": "controls_only",
+                        "comparison": f"{feature_group}_minus_controls",
+                        "month": pd.Timestamp(row.month),
+                        "return_type": "gross",
+                        "cost_bps_one_way": np.nan,
+                        "group_return": float(group_gross.iloc[row_idx]) if pd.notna(group_gross.iloc[row_idx]) else np.nan,
+                        "control_return": float(control_gross.iloc[row_idx]) if pd.notna(control_gross.iloc[row_idx]) else np.nan,
+                        "incremental_return": float(gross_diff.iloc[row_idx]) if pd.notna(gross_diff.iloc[row_idx]) else np.nan,
+                        "group_turnover": float(group_turn.iloc[row_idx]),
+                        "control_turnover": float(control_turn.iloc[row_idx]),
+                        "incremental_turnover": float(group_turn.iloc[row_idx] - control_turn.iloc[row_idx]),
+                    }
+                )
+            for cost in cost_bps:
+                drag = 2 * int(cost) / 10_000
+                group_net = group_gross - group_turn * drag
+                control_net = control_gross - control_turn * drag
+                net_diff = group_net - control_net
+                for row_idx, row in enumerate(paired.itertuples(index=False)):
+                    rows.append(
+                        {
+                            "model": str(model),
+                            "feature_group": str(feature_group),
+                            "base_feature_group": "controls_only",
+                            "comparison": f"{feature_group}_minus_controls",
+                            "month": pd.Timestamp(row.month),
+                            "return_type": "net",
+                            "cost_bps_one_way": int(cost),
+                            "group_return": float(group_net.iloc[row_idx]) if pd.notna(group_net.iloc[row_idx]) else np.nan,
+                            "control_return": float(control_net.iloc[row_idx]) if pd.notna(control_net.iloc[row_idx]) else np.nan,
+                            "incremental_return": float(net_diff.iloc[row_idx]) if pd.notna(net_diff.iloc[row_idx]) else np.nan,
+                            "group_turnover": float(group_turn.iloc[row_idx]),
+                            "control_turnover": float(control_turn.iloc[row_idx]),
+                            "incremental_turnover": float(group_turn.iloc[row_idx] - control_turn.iloc[row_idx]),
+                        }
+                    )
+    out = pd.DataFrame(rows)
+    if not out.empty:
+        out["cum_incremental_return"] = out.groupby(["model", "feature_group", "return_type", "cost_bps_one_way"], dropna=False)["incremental_return"].transform(lambda x: (1 + x.fillna(0)).cumprod() - 1)
+    return out
+
+
+def _incremental_summary(incremental: pd.DataFrame) -> pd.DataFrame:
+    if incremental.empty or "incremental_return" not in incremental.columns:
+        return pd.DataFrame()
+    rows: list[dict[str, Any]] = []
+    group_cols = ["model", "feature_group", "comparison", "return_type", "cost_bps_one_way"]
+    for keys, group in incremental.groupby(group_cols, dropna=False):
+        model, feature_group, comparison, return_type, cost = keys
+        inc = pd.to_numeric(group["incremental_return"], errors="coerce")
+        stats = _nw_summary(inc)
+        perf = _perf_stats(inc)
+        rows.append(
+            {
+                "model": str(model),
+                "feature_group": str(feature_group),
+                "base_feature_group": "controls_only",
+                "comparison": str(comparison),
+                "return_type": str(return_type),
+                "cost_bps_one_way": None if pd.isna(cost) else int(cost),
+                "n_months": stats["n"],
+                "start_month": str(pd.to_datetime(group["month"]).min().date()),
+                "end_month": str(pd.to_datetime(group["month"]).max().date()),
+                "group_annualized_return": float(pd.to_numeric(group["group_return"], errors="coerce").mean() * 12),
+                "control_annualized_return": float(pd.to_numeric(group["control_return"], errors="coerce").mean() * 12),
+                "incremental_annualized_return": perf["annualized_return"],
+                "incremental_tstat_hac": stats["tstat"],
+                "incremental_sharpe": perf["sharpe"],
+                "incremental_max_drawdown": perf["max_drawdown"],
+                "mean_group_turnover": float(pd.to_numeric(group["group_turnover"], errors="coerce").mean()),
+                "mean_control_turnover": float(pd.to_numeric(group["control_turnover"], errors="coerce").mean()),
+                "mean_incremental_turnover": float(pd.to_numeric(group["incremental_turnover"], errors="coerce").mean()),
+            }
+        )
+    order = {"wrds_patent": 1, "semantic_patent": 2, "full": 3}
+    summary = pd.DataFrame(rows)
+    summary["feature_group_order"] = summary["feature_group"].map(order).fillna(99).astype(int)
+    summary["cost_order"] = pd.to_numeric(summary["cost_bps_one_way"], errors="coerce").fillna(-1).astype(int)
+    return summary.sort_values(["model", "feature_group_order", "return_type", "cost_order"]).drop(columns=["feature_group_order", "cost_order"])
+
+
+def _incremental_alpha(incremental: pd.DataFrame, panel: pd.DataFrame, min_months: int = 24) -> pd.DataFrame:
+    if incremental.empty or "incremental_return" not in incremental.columns:
+        return pd.DataFrame()
+    factor_cols = [col for col in FACTOR_COLS if col in panel.columns]
+    if "mktrf" not in factor_cols:
+        return pd.DataFrame()
+    factors = panel[["month", *factor_cols]].drop_duplicates("month")
+    specs = {
+        "capm": ["mktrf"],
+        "ff3": ["mktrf", "smb", "hml"],
+        "ff5": ["mktrf", "smb", "hml", "rmw", "cma"],
+        "ff5_mom": ["mktrf", "smb", "hml", "rmw", "cma", "umd"],
+    }
+    rows: list[dict[str, Any]] = []
+    data = incremental.merge(factors, on="month", how="left")
+    group_cols = ["model", "feature_group", "comparison", "return_type", "cost_bps_one_way"]
+    for keys, group in data.groupby(group_cols, dropna=False):
+        model, feature_group, comparison, return_type, cost = keys
+        for spec, cols in specs.items():
+            if any(col not in group.columns for col in cols):
+                continue
+            reg = group[["incremental_return", *cols]].replace([np.inf, -np.inf], np.nan).dropna()
+            if len(reg) < min_months:
+                continue
+            fit = sm.OLS(reg["incremental_return"].astype(float), sm.add_constant(reg[cols].astype(float), has_constant="add")).fit(
+                cov_type="HAC",
+                cov_kwds={"maxlags": min(6, len(reg) - 1)},
+            )
+            rows.append(
+                {
+                    "model": str(model),
+                    "feature_group": str(feature_group),
+                    "base_feature_group": "controls_only",
+                    "comparison": str(comparison),
+                    "return_type": str(return_type),
+                    "cost_bps_one_way": None if pd.isna(cost) else int(cost),
+                    "spec": spec,
+                    "alpha_monthly": float(fit.params.get("const", np.nan)),
+                    "alpha_annualized": float(fit.params.get("const", np.nan) * 12),
+                    "alpha_tstat_hac": float(fit.tvalues.get("const", np.nan)),
+                    "n_months": int(len(reg)),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
 def _summary(predictions: pd.DataFrame, metrics: pd.DataFrame, deciles: pd.DataFrame, rank_ic: pd.DataFrame, groups: dict[str, list[str]]) -> pd.DataFrame:
     rows: list[dict[str, Any]] = []
     for (model, feature_group), g in predictions.groupby(["model", "feature_group"]):
@@ -485,6 +638,9 @@ def run_feature_ablation(
     deciles = _decile_returns(predictions, min_month_obs=min_month_obs)
     costs = _costs(deciles, cost_bps=cost_bps)
     alpha = _factor_alpha(deciles, panel)
+    incremental = _incremental_returns(deciles, cost_bps=cost_bps)
+    incremental_summary = _incremental_summary(incremental)
+    incremental_alpha = _incremental_alpha(incremental, panel)
     summary = _summary(predictions, metrics, deciles, rank_ic, groups) if not predictions.empty else pd.DataFrame()
     economics = _economics_summary(summary, costs, alpha) if not summary.empty else pd.DataFrame()
 
@@ -495,6 +651,9 @@ def run_feature_ablation(
         "deciles": paths.outputs / "tables" / "feature_ablation_deciles.parquet",
         "costs": paths.outputs / "tables" / "feature_ablation_costs.parquet",
         "alpha": paths.outputs / "tables" / "feature_ablation_alpha.parquet",
+        "incremental_returns": paths.outputs / "tables" / "feature_ablation_incremental_returns.parquet",
+        "incremental_summary": paths.outputs / "tables" / "feature_ablation_incremental_summary.parquet",
+        "incremental_alpha": paths.outputs / "tables" / "feature_ablation_incremental_alpha.parquet",
         "summary": paths.outputs / "tables" / "feature_ablation_summary.parquet",
         "economics": paths.outputs / "tables" / "feature_ablation_economics.parquet",
     }
@@ -504,6 +663,9 @@ def run_feature_ablation(
     write_parquet(deciles, output_paths["deciles"])
     write_parquet(costs, output_paths["costs"])
     write_parquet(alpha, output_paths["alpha"])
+    write_parquet(incremental, output_paths["incremental_returns"])
+    write_parquet(incremental_summary, output_paths["incremental_summary"])
+    write_parquet(incremental_alpha, output_paths["incremental_alpha"])
     write_parquet(summary, output_paths["summary"])
     write_parquet(economics, output_paths["economics"])
 
@@ -522,7 +684,11 @@ def run_feature_ablation(
             "metric_rows": int(len(metrics)),
             "cost_rows": int(len(costs)),
             "alpha_rows": int(len(alpha)),
+            "incremental_rows": int(len(incremental)),
+            "incremental_summary_rows": int(len(incremental_summary)),
+            "incremental_alpha_rows": int(len(incremental_alpha)),
             "economics_rows": int(len(economics)),
+            "incremental_summary": incremental_summary.to_dict(orient="records") if not incremental_summary.empty else [],
             "summary": summary.to_dict(orient="records") if not summary.empty else [],
             "outputs": {name: str(path) for name, path in output_paths.items()},
         }
