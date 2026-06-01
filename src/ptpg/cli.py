@@ -21,6 +21,7 @@ from .technology_features import run_build_technology_features
 from .evaluation import run_evaluate_portfolios
 from .empirical_extensions import run_empirical_extensions
 from .feature_ablation import run_feature_ablation
+from .holding_period import run_holding_period_diagnostics
 from .walk_forward import run_walk_forward_models
 from .robustness import run_robustness_diagnostics
 from .statistical_validation import run_statistical_validation
@@ -129,6 +130,10 @@ def main() -> None:
     ablation.add_argument("--cpu-threads", type=int, default=8)
     ablation.add_argument("--min-month-obs", type=int, default=30)
     ablation.add_argument("--cost-bps", default="5,10,25,50")
+    holding = sub.add_parser("holding-period-diagnostics", parents=[root_parent], help="Evaluate walk-forward scores over multi-month holding windows")
+    holding.add_argument("--horizons", default="1,3,6,12")
+    holding.add_argument("--quantiles", type=int, default=10)
+    holding.add_argument("--min-month-obs", type=int, default=30)
     sub.add_parser("robustness-diagnostics", parents=[root_parent], help="Run microcap, liquidity, delay, industry-neutral, and capacity diagnostics")
     stats = sub.add_parser("statistical-validation", parents=[root_parent], help="Run bootstrap, subperiod, placebo, model-comparison, and calibration diagnostics")
     stats.add_argument("--block-length", type=int, default=6)
@@ -228,6 +233,9 @@ def main() -> None:
         models = [x.strip() for x in args.models.split(",") if x.strip()]
         costs = [int(x.strip()) for x in args.cost_bps.split(",") if x.strip()]
         _print(run_feature_ablation(root, optuna_trials=args.optuna_trials, min_train_months=args.min_train_months, models=models, cpu_threads=args.cpu_threads, min_month_obs=args.min_month_obs, cost_bps=costs))
+    elif args.cmd == "holding-period-diagnostics":
+        horizons = [int(x.strip()) for x in args.horizons.split(",") if x.strip()]
+        _print(run_holding_period_diagnostics(root, horizons=horizons, quantiles=args.quantiles, min_month_obs=args.min_month_obs))
     elif args.cmd == "robustness-diagnostics":
         _print(run_robustness_diagnostics(root))
     elif args.cmd == "statistical-validation":

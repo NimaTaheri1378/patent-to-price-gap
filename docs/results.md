@@ -27,6 +27,7 @@ Headline diagnostics:
 - Strict annual walk-forward validation now covers 2015-2019. Elastic Net has mean monthly rank IC 0.0068 and an economically flat high-minus-low return. Optuna-selected LightGBM has pooled rank IC 0.0483 and a 9.68% annualized high-minus-low return, but its mean monthly rank IC is -0.0103 and OOS R2 remains negative.
 - Strict feature ablations now compare controls-only, WRDS patent-plus-controls, semantic patent-plus-controls, and full feature sets using the same annual walk-forward split. In LightGBM, patent features add economically meaningful portfolio spread relative to controls: WRDS patent-plus-controls earns 11.89% annualized high-minus-low with t-statistic 2.08, and semantic patent-plus-controls earns 13.23% with t-statistic 2.45, versus 8.07% for controls only. The monthly rank-IC evidence remains weaker and negative for LightGBM, so this is portfolio-spread evidence rather than a clean rank-IC dominance result. Elastic Net does not show a robust economic gain from the added patent features.
 - The feature-ablation economics layer adds turnover, transaction-cost frontiers, and factor alphas to the same out-of-sample portfolios. At 10 bps one-way costs, LightGBM controls-only earns 6.71% annualized net, WRDS patent-plus-controls earns 10.51% with HAC t-statistic 1.90, semantic patent-plus-controls earns 11.84% with t-statistic 2.30, and the full feature set earns 8.99%. FF5 plus momentum alphas are also positive for the LightGBM ablations, with semantic patent-plus-controls at 16.95% annualized and HAC t-statistic 3.30. Average monthly turnover is high, around 57%-58% for LightGBM, so implementation realism remains central.
+- Holding-period diagnostics evaluate the frozen walk-forward scores over 1, 3, 6, and 12 month outcome windows. LightGBM is strongest at short horizons: 7.00% annualized high-minus-low at 1 month with HAC t-statistic 1.50 and 7.65% at 3 months with t-statistic 2.01, then decays to 3.91% at 6 months and 2.28% at 12 months. Elastic Net remains economically flat. Average LightGBM turnover is around 55%-57%, so longer-horizon implementation still faces high turnover.
 - Robustness diagnostics cover 32 signal-specification cells and 3,024 signal-month cells. Self novelty and obsolescence hazard are positive in the all-stock, nonmicrocap, liquid-price, and delayed specifications, but the effects disappear after within-industry neutralization and among patent-active firms.
 - The WRDS innovation signal is consistently negative across the main robustness screens: -5.6% annualized in all stocks, -4.9% excluding microcaps, -4.2% in the liquid price-at-least-5 screen, and nearly zero after industry neutralization.
 - Capacity diagnostics split signals into monthly dollar-volume terciles. The walk-forward LightGBM spread is strongest in low-liquidity stocks at 14.6% annualized, while self novelty and obsolescence hazard are small and positive only in the low- and high-liquidity buckets.
@@ -56,6 +57,7 @@ The proposal-grade enrichment/modeling path now includes:
 - IBES attention controls and VIX state interactions,
 - factor-alpha, transaction-cost, broad/patent-intensive/event sleeves, state-dependent, event-heterogeneity, queue-timing identification, pre-trend and fake-date placebos, within-firm event validation, robustness, capacity, bootstrap, placebo, calibration, TreeSHAP-style interpretability, and Fama-MacBeth horse-race diagnostics,
 - strict controls/WRDS/semantic feature-ablation diagnostics,
+- holding-period decay diagnostics,
 - expanded static figure pack and interactive dashboard.
 
 ![Strict walk-forward rank IC](figures/walk_forward_rank_ic.png)
@@ -81,6 +83,8 @@ The proposal-grade enrichment/modeling path now includes:
 ![Feature ablation transaction-cost frontier](figures/feature_ablation_costs.png)
 
 ![Feature ablation factor alpha](figures/feature_ablation_alpha.png)
+
+![Holding-period decay](figures/holding_period_decay.png)
 
 ![Portfolio sleeve summary](figures/portfolio_sleeve_summary.png)
 

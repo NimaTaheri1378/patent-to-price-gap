@@ -489,6 +489,34 @@ def run_make_figures(root: str | None = None) -> dict:
             _save_all(fig, fig_dir, "walk_forward_cumulative", outputs)
             plt.close(fig)
 
+    holding_path = paths.outputs / "tables" / "holding_period_summary.parquet"
+    if holding_path.exists():
+        holding = pd.read_parquet(holding_path)
+        required = {"model", "horizon_months", "annualized_high_low"}
+        if not holding.empty and required.issubset(holding.columns):
+            use = holding.copy()
+            use["horizon_months"] = pd.to_numeric(use["horizon_months"], errors="coerce")
+            use["annualized_high_low"] = pd.to_numeric(use["annualized_high_low"], errors="coerce")
+            use = use.dropna(subset=["horizon_months", "annualized_high_low"]).sort_values(["model", "horizon_months"])
+            if not use.empty:
+                fig, ax = plt.subplots(figsize=(8.0, 4.8), constrained_layout=True)
+                palette = {"elastic_net": "#26547c", "lightgbm": "#2f6f5e"}
+                for model, group in use.groupby("model"):
+                    ax.plot(group["horizon_months"], group["annualized_high_low"], marker="o", lw=2, label=_model_label(str(model)), color=palette.get(str(model)))
+                    if "high_low_tstat_hac" in group.columns:
+                        for row in group.itertuples(index=False):
+                            tstat = getattr(row, "high_low_tstat_hac", np.nan)
+                            if pd.notna(tstat):
+                                ax.annotate(f"t={tstat:.1f}", xy=(row.horizon_months, row.annualized_high_low), xytext=(0, 8), textcoords="offset points", ha="center", fontsize=8)
+                ax.axhline(0, color="black", lw=0.8)
+                ax.set_title("Walk-Forward Holding-Period Decay")
+                ax.set_xlabel("Holding horizon, months")
+                ax.set_ylabel("Annualized high-minus-low return")
+                ax.set_xticks(sorted(use["horizon_months"].unique()))
+                ax.legend(frameon=False, loc="best")
+                _save_all(fig, fig_dir, "holding_period_decay", outputs)
+                plt.close(fig)
+
     ablation_path = paths.outputs / "tables" / "feature_ablation_summary.parquet"
     if ablation_path.exists():
         ablation = pd.read_parquet(ablation_path)

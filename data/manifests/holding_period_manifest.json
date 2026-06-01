@@ -1,0 +1,126 @@
+{
+  "command": "holding-period-diagnostics",
+  "created_utc": "2026-06-01T07:50:17+00:00",
+  "git_sha": null,
+  "horizons": [
+    1,
+    3,
+    6,
+    12
+  ],
+  "min_month_obs": 30,
+  "outputs": {
+    "holding_period_monthly": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/holding_period_monthly.parquet",
+    "holding_period_summary": "/scratch/nt612/Github/Patent-to-Price Gap/outputs/tables/holding_period_summary.parquet"
+  },
+  "panel_rows": 754467,
+  "pid": 1489878,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "prediction_rows": 857540,
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "quantiles": 10,
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "rows": {
+    "holding_period_monthly": 438,
+    "holding_period_summary": 8
+  },
+  "status": "ok",
+  "summary": [
+    {
+      "annualized_high_low": 0.01684601531045224,
+      "end_month": "2019-12-31",
+      "high_low_tstat_hac": 0.3278585714338704,
+      "horizon_months": 1,
+      "mean_horizon_high_low": 0.0014038346092043533,
+      "mean_n": 7512.8,
+      "mean_turnover": 0.3169849219762556,
+      "model": "elastic_net",
+      "n_months": 60,
+      "start_month": "2015-01-31"
+    },
+    {
+      "annualized_high_low": 0.002361651481767764,
+      "end_month": "2019-09-30",
+      "high_low_tstat_hac": 0.048708815356700796,
+      "horizon_months": 3,
+      "mean_horizon_high_low": 0.000590412870441941,
+      "mean_n": 6762.105263157895,
+      "mean_turnover": 0.3120507645145579,
+      "model": "elastic_net",
+      "n_months": 57,
+      "start_month": "2015-01-31"
+    },
+    {
+      "annualized_high_low": 0.0049757521598201735,
+      "end_month": "2019-06-30",
+      "high_low_tstat_hac": 0.11432864487475962,
+      "horizon_months": 6,
+      "mean_horizon_high_low": 0.0024878760799100868,
+      "mean_n": 6588.092592592592,
+      "mean_turnover": 0.3092054636856023,
+      "model": "elastic_net",
+      "n_months": 54,
+      "start_month": "2015-01-31"
+    },
+    {
+      "annualized_high_low": 0.005706841834746952,
+      "end_month": "2018-12-31",
+      "high_low_tstat_hac": 0.1975916980521059,
+      "horizon_months": 12,
+      "mean_horizon_high_low": 0.005706841834746952,
+      "mean_n": 6266.916666666667,
+      "mean_turnover": 0.29878238103674204,
+      "model": "elastic_net",
+      "n_months": 48,
+      "start_month": "2015-01-31"
+    },
+    {
+      "annualized_high_low": 0.07004338006593665,
+      "end_month": "2019-12-31",
+      "high_low_tstat_hac": 1.4959621510668992,
+      "horizon_months": 1,
+      "mean_horizon_high_low": 0.005836948338828054,
+      "mean_n": 7512.8,
+      "mean_turnover": 0.568363187254981,
+      "model": "lightgbm",
+      "n_months": 60,
+      "start_month": "2015-01-31"
+    },
+    {
+      "annualized_high_low": 0.07652703700353769,
+      "end_month": "2019-09-30",
+      "high_low_tstat_hac": 2.0148983021432154,
+      "horizon_months": 3,
+      "mean_horizon_high_low": 0.019131759250884423,
+      "mean_n": 6762.105263157895,
+      "mean_turnover": 0.5645027826856572,
+      "model": "lightgbm",
+      "n_months": 57,
+      "start_month": "2015-01-31"
+    },
+    {
+      "annualized_high_low": 0.03913354442250586,
+      "end_month": "2019-06-30",
+      "high_low_tstat_hac": 1.2906802976813498,
+      "horizon_months": 6,
+      "mean_horizon_high_low": 0.01956677221125293,
+      "mean_n": 6588.092592592592,
+      "mean_turnover": 0.5597812233395923,
+      "model": "lightgbm",
+      "n_months": 54,
+      "start_month": "2015-01-31"
+    },
+    {
+      "annualized_high_low": 0.02279574327478177,
+      "end_month": "2018-12-31",
+      "high_low_tstat_hac": 1.1507096300334665,
+      "horizon_months": 12,
+      "mean_horizon_high_low": 0.02279574327478177,
+      "mean_n": 6266.916666666667,
+      "mean_turnover": 0.5491319493949837,
+      "model": "lightgbm",
+      "n_months": 48,
+      "start_month": "2015-01-31"
+    }
+  ]
+}

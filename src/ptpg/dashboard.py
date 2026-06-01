@@ -163,6 +163,40 @@ def _walk_forward_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Walk-Forward Models</h2>{_fig_html(fig, include_js, "ptpg-walk-forward-models")}</section>'
 
 
+def _holding_period_card(paths, include_js: bool) -> str:
+    holding = _read_table(paths, "holding_period_summary")
+    required = {"model", "horizon_months", "annualized_high_low"}
+    if holding.empty or not required.issubset(holding.columns):
+        return _empty_card("Holding Periods", "No walk-forward holding-period diagnostics found.")
+    use = holding.copy()
+    use["horizon_months"] = pd.to_numeric(use["horizon_months"], errors="coerce")
+    use["annualized_high_low"] = pd.to_numeric(use["annualized_high_low"], errors="coerce")
+    use = use.dropna(subset=["horizon_months", "annualized_high_low"]).sort_values(["model", "horizon_months"])
+    if use.empty:
+        return _empty_card("Holding Periods", "Holding-period rows were empty after cleaning.")
+    fig = go.Figure()
+    for model, group in use.groupby("model"):
+        custom = np.column_stack(
+            [
+                pd.to_numeric(group.get("high_low_tstat_hac", pd.Series(np.nan, index=group.index)), errors="coerce").fillna(np.nan),
+                pd.to_numeric(group.get("n_months", pd.Series(np.nan, index=group.index)), errors="coerce").fillna(np.nan),
+            ]
+        )
+        fig.add_trace(
+            go.Scatter(
+                name=str(model).replace("_", " ").title(),
+                x=group["horizon_months"],
+                y=group["annualized_high_low"],
+                customdata=custom,
+                mode="lines+markers",
+                hovertemplate="%{x:.0f}m horizon<br>Annualized H-L: %{y:.2%}<br>t-stat: %{customdata[0]:.2f}<br>Months: %{customdata[1]:.0f}<extra></extra>",
+            )
+        )
+    fig.update_layout(title="Walk-Forward Holding-Period Decay", xaxis_title="Holding horizon, months", yaxis_title="Annualized H-L return", height=430, margin=dict(l=65, r=30, t=55, b=45))
+    fig.add_hline(y=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Holding Periods</h2>{_fig_html(fig, include_js, "ptpg-holding-periods")}</section>'
+
+
 def _feature_ablation_card(paths, include_js: bool) -> str:
     summary = _read_table(paths, "feature_ablation_summary")
     required = {"model", "feature_group", "mean_monthly_rank_ic", "annualized_high_low"}
@@ -547,6 +581,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _bootstrap_placebo_card(paths, include_js=False),
         _robustness_card(paths, include_js=False),
         _walk_forward_card(paths, include_js=False),
+        _holding_period_card(paths, include_js=False),
         _feature_ablation_card(paths, include_js=False),
         _feature_ablation_economics_card(paths, include_js=False),
         _portfolio_sleeves_card(paths, include_js=False),
