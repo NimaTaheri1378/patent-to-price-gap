@@ -17,6 +17,7 @@ This repository is designed to be public-safe. It contains code, configuration t
 python -m ptpg.cli schema-audit --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli smoke-pull --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli extract-wrds --mode smoke --root /scratch/nt612/Github/Patent-to-Price\ Gap
+python -m ptpg.cli extract-test-assets --start-year 2011 --end-year 2019 --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli build-panels --root /scratch/nt612/Github/Patent-to-Price\ Gap
 # Optional when a USPTO ODP key is available in the environment.
 # Keep the key outside Git and target only the required files:
@@ -34,6 +35,7 @@ python -m ptpg.cli feature-ablation --cost-bps 5,10,25,50 --root /scratch/nt612/
 python -m ptpg.cli holding-period-diagnostics --horizons 1,3,6,12 --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli portfolio-risk-diagnostics --cost-bps 10 --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli factor-exposure-diagnostics --root /scratch/nt612/Github/Patent-to-Price\ Gap
+python -m ptpg.cli pricing-error-diagnostics --min-months 60 --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli model-selection-diagnostics --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli beta-neutral-diagnostics --root /scratch/nt612/Github/Patent-to-Price\ Gap
 python -m ptpg.cli robustness-diagnostics --root /scratch/nt612/Github/Patent-to-Price\ Gap
@@ -46,7 +48,7 @@ python -m ptpg.cli build-dashboard --root /scratch/nt612/Github/Patent-to-Price\
 python -m ptpg.cli public-check --root .
 ```
 
-For a full proposal run, keep PatentsView ODP bulk tables such as `g_patent`, `g_patent_abstract`, and `g_cpc_current` under ignored `data/external/` storage on Amarel, then rerun `enrich-patents --all-linked`, `embed-patents`, `build-technology-features`, `train-patent-set-encoder`, `evaluate-portfolios`, `portfolio-sleeves`, `empirical-extensions`, `walk-forward-models`, `feature-ablation`, `holding-period-diagnostics`, `portfolio-risk-diagnostics`, `factor-exposure-diagnostics`, `model-selection-diagnostics`, `beta-neutral-diagnostics`, `robustness-diagnostics`, `statistical-validation`, `identification-diagnostics`, `event-validation`, `model-interpretability`, `make-figures`, and `build-dashboard`.
+For a full proposal run, keep PatentsView ODP bulk tables such as `g_patent`, `g_patent_abstract`, and `g_cpc_current` under ignored `data/external/` storage on Amarel, then rerun `enrich-patents --all-linked`, `embed-patents`, `build-technology-features`, `train-patent-set-encoder`, `evaluate-portfolios`, `portfolio-sleeves`, `empirical-extensions`, `walk-forward-models`, `feature-ablation`, `holding-period-diagnostics`, `portfolio-risk-diagnostics`, `factor-exposure-diagnostics`, `extract-test-assets`, `pricing-error-diagnostics`, `model-selection-diagnostics`, `beta-neutral-diagnostics`, `robustness-diagnostics`, `statistical-validation`, `identification-diagnostics`, `event-validation`, `model-interpretability`, `make-figures`, and `build-dashboard`.
 
 ## Pipeline Stages
 
@@ -56,7 +58,7 @@ For a full proposal run, keep PatentsView ODP bulk tables such as `g_patent`, `g
 - Patent embeddings: PatentSBERTa on GPU when available, with a deterministic text-hash fallback for smoke tests.
 - Technology-space features: `novelty_self`, `novelty_market`, `crowding_local`, `obsolescence_hazard`, and embedding-based grant value.
 - Model ladder: sorts, Fama-MacBeth, Elastic Net, LightGBM, tabular GPU net, and patent-set encoder.
-- Evaluation: strict annual walk-forward predictions, controls/WRDS/semantic feature ablations with cost and factor-alpha economics, holding-period decay over 1/3/6/12 month outcome windows, Sharpe/Sortino/drawdown risk diagnostics, FF factor exposure decompositions, ex ante market-beta-hedged long-short diagnostics, Diebold-Mariano loss tests, Reality Check data-snooping diagnostics, rank IC, OOS R2, factor-adjusted alpha, turnover, transaction-cost frontier, broad/patent-intensive/event portfolio sleeves, Fama-MacBeth horse races, state/event heterogeneity, microcap/liquidity/delay robustness, capacity diagnostics, block-bootstrap inference, placebo tests, queue-timing, fake-date, pre-trend, and within-firm event validation diagnostics, model comparison, calibration, TreeSHAP-style interpretability, publication-quality figures, and a public-safe interactive dashboard.
+- Evaluation: strict annual walk-forward predictions, controls/WRDS/semantic feature ablations with cost and factor-alpha economics, holding-period decay over 1/3/6/12 month outcome windows, Sharpe/Sortino/drawdown risk diagnostics, FF factor exposure decompositions, French 25 test-asset pricing-error and GRS diagnostics, ex ante market-beta-hedged long-short diagnostics, Diebold-Mariano loss tests, Reality Check data-snooping diagnostics, rank IC, OOS R2, factor-adjusted alpha, turnover, transaction-cost frontier, broad/patent-intensive/event portfolio sleeves, Fama-MacBeth horse races, state/event heterogeneity, microcap/liquidity/delay robustness, capacity diagnostics, block-bootstrap inference, placebo tests, queue-timing, fake-date, pre-trend, and within-firm event validation diagnostics, model comparison, calibration, TreeSHAP-style interpretability, publication-quality figures, and a public-safe interactive dashboard.
 
 ## Data Policy
 

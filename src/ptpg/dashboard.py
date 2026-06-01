@@ -285,6 +285,45 @@ def _factor_exposure_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Factor Exposures</h2>{_fig_html(fig, include_js, "ptpg-factor-exposures")}</section>'
 
 
+def _pricing_error_card(paths, include_js: bool) -> str:
+    summary = _read_table(paths, "pricing_error_summary")
+    if summary.empty or not {"weighting", "spec", "mean_abs_alpha_annualized", "grs_p_value"}.issubset(summary.columns):
+        return _empty_card("Pricing Errors", "No French test-asset pricing-error diagnostics found.")
+    use = summary.copy()
+    use["mean_abs_alpha_annualized"] = pd.to_numeric(use["mean_abs_alpha_annualized"], errors="coerce")
+    use["grs_p_value"] = pd.to_numeric(use["grs_p_value"], errors="coerce")
+    use = use.dropna(subset=["mean_abs_alpha_annualized"])
+    order = {"capm": 0, "ff3": 1, "ff5": 2, "ff5_mom": 3}
+    use["order"] = use["spec"].map(order).fillna(99)
+    fig = go.Figure()
+    for weighting, group in use.sort_values("order").groupby("weighting", sort=False):
+        labels = [str(x).replace("_", " ").upper() if str(x).startswith("ff") else str(x).upper() for x in group["spec"]]
+        custom = np.column_stack(
+            [
+                pd.to_numeric(group["rms_alpha_annualized"], errors="coerce").fillna(np.nan),
+                pd.to_numeric(group["grs_p_value"], errors="coerce").fillna(np.nan),
+            ]
+        )
+        fig.add_trace(
+            go.Bar(
+                name=str(weighting).replace("_", " ").title(),
+                x=labels,
+                y=group["mean_abs_alpha_annualized"],
+                customdata=custom,
+                hovertemplate="%{x}<br>Mean abs alpha: %{y:.2%}<br>RMS alpha: %{customdata[0]:.2%}<br>GRS p-value: %{customdata[1]:.3f}<extra></extra>",
+            )
+        )
+    fig.update_layout(
+        title="French 25 Test-Asset Pricing Errors",
+        xaxis_title="Factor specification",
+        yaxis_title="Mean absolute annualized alpha",
+        barmode="group",
+        height=430,
+        margin=dict(l=70, r=30, t=55, b=65),
+    )
+    return f'<section class="card"><h2>Pricing Errors</h2>{_fig_html(fig, include_js, "ptpg-pricing-errors")}</section>'
+
+
 def _model_selection_card(paths, include_js: bool) -> str:
     dm = _read_table(paths, "dm_loss_comparison")
     reality = _read_table(paths, "reality_check_strategies")
@@ -778,6 +817,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _holding_period_card(paths, include_js=False),
         _risk_diagnostics_card(paths, include_js=False),
         _factor_exposure_card(paths, include_js=False),
+        _pricing_error_card(paths, include_js=False),
         _model_selection_card(paths, include_js=False),
         _beta_neutral_card(paths, include_js=False),
         _feature_ablation_card(paths, include_js=False),

@@ -27,6 +27,8 @@ The portfolio-risk diagnostics consolidate the out-of-sample return streams from
 
 The factor-exposure diagnostics regress monthly gross and net return streams on CAPM, FF3, FF5, and FF5 plus momentum factors. The output decomposes realized returns into annualized alpha, factor contributions, residual volatility, R2, HAC t-statistics, and individual factor betas.
 
+The pricing-error diagnostics use the French 25 size/book-to-market test assets from WRDS. Value- and equal-weighted test-asset excess returns are regressed on CAPM, FF3, FF5, and FF5 plus momentum factors, then summarized as asset-level alphas, HAC alpha t-statistics, R2, and GRS-style joint alpha tests. This stage checks whether the factor benchmark itself prices standard test assets before the patent-signal alphas are interpreted.
+
 The model-selection diagnostics compare frozen out-of-sample forecasts using Diebold-Mariano loss tests on monthly mean loss differentials. The same stage runs a block-bootstrap Reality Check over monthly net return streams, which keeps the best observed strategy from being interpreted without accounting for the number of tried model families and sleeves.
 
 The beta-neutral diagnostics estimate stock-level market betas from rolling monthly return histories available by each formation month. They then evaluate the frozen prediction scores as high-minus-low portfolios, subtract the ex ante beta spread times the next month's market factor return, and apply one-way turnover costs. This separates raw spread evidence from returns that depend on systematic market-beta tilts.
@@ -43,4 +45,4 @@ The portfolio-sleeves layer implements the proposal's broad, patent-intensive, a
 
 ## Evaluation
 
-The evaluation stack reports rank IC, OOS R2, decile monotonicity, factor-adjusted alpha, factor load decomposition, turnover, transaction-cost sensitivity, sleeve-level and feature-ablation economics, holding-period decay, Sharpe, Sortino, maximum drawdown, ex ante market-beta-hedged portfolio returns, Diebold-Mariano forecast-loss comparisons, Reality Check data-snooping diagnostics, event drift, robustness by sample and controls, capacity by dollar-volume tercile, bootstrap uncertainty, placebo fit, calibration, interpretability, and visual diagnostics. Random cross-validation is not used.
+The evaluation stack reports rank IC, OOS R2, decile monotonicity, factor-adjusted alpha, factor load decomposition, French 25 pricing-error diagnostics, turnover, transaction-cost sensitivity, sleeve-level and feature-ablation economics, holding-period decay, Sharpe, Sortino, maximum drawdown, ex ante market-beta-hedged portfolio returns, Diebold-Mariano forecast-loss comparisons, Reality Check data-snooping diagnostics, event drift, robustness by sample and controls, capacity by dollar-volume tercile, bootstrap uncertainty, placebo fit, calibration, interpretability, and visual diagnostics. Random cross-validation is not used.

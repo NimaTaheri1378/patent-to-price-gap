@@ -10,7 +10,7 @@ from .public_check import run_public_check
 from .schema_audit import run_schema_audit
 from .smoke_pull import run_smoke_pull
 from .source_profile import run_source_profile
-from .extract_wrds import run_extract_wrds
+from .extract_wrds import run_extract_test_assets, run_extract_wrds
 from .build_panels import run_build_panels
 from .models.baselines import run_train_baselines
 from .models.gpu_encoder import run_train_gpu_encoder
@@ -30,6 +30,7 @@ from .statistical_validation import run_statistical_validation
 from .interpretability import run_model_interpretability
 from .model_selection import run_model_selection_diagnostics
 from .beta_neutral import run_beta_neutral_diagnostics
+from .pricing_errors import run_pricing_error_diagnostics
 from .odp_download import run_download_odp_product
 from .viz.figures import run_make_figures
 
@@ -73,6 +74,9 @@ def main() -> None:
     extract.add_argument("--start-year", type=int, default=1982)
     extract.add_argument("--end-year", type=int, default=2026)
     extract.add_argument("--limit", type=int, default=None)
+    test_assets = sub.add_parser("extract-test-assets", parents=[root_parent], help="Extract small French benchmark test-asset portfolios")
+    test_assets.add_argument("--start-year", type=int, default=1989)
+    test_assets.add_argument("--end-year", type=int, default=2026)
 
     sub.add_parser("build-panels", parents=[root_parent], help="Build monthly firm panel and patent grant event panel")
 
@@ -158,6 +162,8 @@ def main() -> None:
     beta_neutral.add_argument("--beta-min-periods", type=int, default=24)
     beta_neutral.add_argument("--min-month-obs", type=int, default=200)
     beta_neutral.add_argument("--cost-bps", type=float, default=10.0)
+    pricing = sub.add_parser("pricing-error-diagnostics", parents=[root_parent], help="Run French test-asset pricing-error diagnostics")
+    pricing.add_argument("--min-months", type=int, default=60)
     ident = sub.add_parser("identification-diagnostics", parents=[root_parent], help="Run queue-timing and event pre-trend identification diagnostics")
     ident.add_argument("--min-month-obs", type=int, default=40)
     event_val = sub.add_parser("event-validation", parents=[root_parent], help="Run fake grant-date and within-firm event validation diagnostics")
@@ -182,6 +188,8 @@ def main() -> None:
         _print(run_smoke_pull(root, limit=args.limit))
     elif args.cmd == "extract-wrds":
         _print(run_extract_wrds(root, mode=args.mode, start_year=args.start_year, end_year=args.end_year, limit=args.limit))
+    elif args.cmd == "extract-test-assets":
+        _print(run_extract_test_assets(root, start_year=args.start_year, end_year=args.end_year))
     elif args.cmd == "build-panels":
         _print(run_build_panels(root))
     elif args.cmd == "enrich-patents":
@@ -282,6 +290,8 @@ def main() -> None:
                 cost_bps=args.cost_bps,
             )
         )
+    elif args.cmd == "pricing-error-diagnostics":
+        _print(run_pricing_error_diagnostics(root, min_months=args.min_months))
     elif args.cmd == "identification-diagnostics":
         from .identification import run_identification_diagnostics
 

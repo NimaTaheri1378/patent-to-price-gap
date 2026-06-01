@@ -597,6 +597,49 @@ def run_make_figures(root: str | None = None) -> dict:
                     _save_all(fig, fig_dir, "factor_exposure_loadings", outputs)
                     plt.close(fig)
 
+    pricing_summary_path = paths.outputs / "tables" / "pricing_error_summary.parquet"
+    pricing_alpha_path = paths.outputs / "tables" / "pricing_error_asset_alphas.parquet"
+    if pricing_summary_path.exists() and pricing_alpha_path.exists():
+        pricing_summary = pd.read_parquet(pricing_summary_path)
+        pricing_alpha = pd.read_parquet(pricing_alpha_path)
+        req_summary = {"weighting", "spec", "mean_abs_alpha_annualized", "grs_p_value"}
+        req_alpha = {"weighting", "test_asset", "spec", "size_bucket", "bm_bucket", "alpha_annualized"}
+        if not pricing_summary.empty and not pricing_alpha.empty and req_summary.issubset(pricing_summary.columns) and req_alpha.issubset(pricing_alpha.columns):
+            order = {"capm": 0, "ff3": 1, "ff5": 2, "ff5_mom": 3}
+            summary = pricing_summary.copy()
+            summary["order"] = summary["spec"].map(order).fillna(99)
+            summary["mean_abs_alpha_annualized"] = pd.to_numeric(summary["mean_abs_alpha_annualized"], errors="coerce")
+            summary = summary.sort_values(["weighting", "order"])
+            heat = pricing_alpha[
+                pricing_alpha["weighting"].astype(str).eq("value_weighted") & pricing_alpha["spec"].astype(str).eq("ff5_mom")
+            ].copy()
+            heat["alpha_annualized"] = pd.to_numeric(heat["alpha_annualized"], errors="coerce")
+            if not summary.empty and not heat.empty:
+                fig, axes = plt.subplots(1, 2, figsize=(12.4, 5.2), constrained_layout=True)
+                x_labels = [str(x).upper().replace("_", " + ") for x in sorted(summary["spec"].dropna().unique(), key=lambda x: order.get(str(x), 99))]
+                x_pos = np.arange(len(x_labels))
+                width = 0.36
+                for offset, (weighting, group) in zip([-width / 2, width / 2], summary.groupby("weighting", sort=False)):
+                    values = group.set_index("spec").reindex([x.lower().replace(" + ", "_").lower() for x in x_labels])["mean_abs_alpha_annualized"]
+                    axes[0].bar(x_pos + offset, values, width=width, label=str(weighting).replace("_", " ").title())
+                axes[0].set_xticks(x_pos)
+                axes[0].set_xticklabels(x_labels, rotation=15, ha="right")
+                axes[0].set_title("French 25 Pricing Errors")
+                axes[0].set_ylabel("Mean abs annualized alpha")
+                axes[0].legend(frameon=False, fontsize=8)
+                pivot = heat.pivot_table(index="size_bucket", columns="bm_bucket", values="alpha_annualized", aggfunc="mean").sort_index(ascending=False)
+                vmax = float(np.nanmax(np.abs(pivot.to_numpy(dtype=float)))) if np.isfinite(pivot.to_numpy(dtype=float)).any() else 0.01
+                im = axes[1].imshow(pivot.to_numpy(dtype=float), cmap="RdBu", vmin=-vmax, vmax=vmax, aspect="auto")
+                axes[1].set_xticks(np.arange(len(pivot.columns)))
+                axes[1].set_xticklabels([f"B/M {int(c)}" for c in pivot.columns])
+                axes[1].set_yticks(np.arange(len(pivot.index)))
+                axes[1].set_yticklabels([f"Size {int(i)}" for i in pivot.index])
+                axes[1].set_title("FF5 + Momentum Alpha Heatmap")
+                cbar = fig.colorbar(im, ax=axes[1], fraction=0.035, pad=0.02)
+                cbar.set_label("Annualized alpha")
+                _save_all(fig, fig_dir, "pricing_error_diagnostics", outputs)
+                plt.close(fig)
+
     dm_path = paths.outputs / "tables" / "dm_loss_comparison.parquet"
     reality_path = paths.outputs / "tables" / "reality_check_strategies.parquet"
     reality_summary_path = paths.outputs / "tables" / "reality_check_summary.parquet"

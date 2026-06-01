@@ -13,6 +13,17 @@ from .paths import load_paths
 from .wrds_tools import raw_sql, relation, wrds_connection
 
 
+FF25_BASES = [f"s{i}b{j}" for i in range(1, 6) for j in range(1, 6)]
+FF25_COLUMNS = (
+    [f"{base}_vwret" for base in FF25_BASES]
+    + [f"{base}_ewret" for base in FF25_BASES]
+    + [f"{base}_nfirms" for base in FF25_BASES]
+    + [f"{base}_msize" for base in FF25_BASES]
+    + [f"{base}_level" for base in FF25_BASES]
+    + ["year", "month", "date"]
+)
+
+
 @dataclass(frozen=True)
 class ExtractTask:
     label: str
@@ -209,6 +220,15 @@ DEFAULT_TASKS: list[ExtractTask] = [
         "2026-12-31",
     ),
     ExtractTask(
+        "ff_portfolios25",
+        "ff_all",
+        "portfolios25",
+        "date",
+        FF25_COLUMNS,
+        "1989-01-01",
+        "2026-12-31",
+    ),
+    ExtractTask(
         "frb_rates_monthly",
         "frb_all",
         "rates_monthly",
@@ -261,6 +281,33 @@ def _write_parquet(df: pd.DataFrame, path: Path) -> dict[str, Any]:
     path.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(path, index=False)
     return {"path": str(path), "rows": int(len(df)), "sha256": file_sha256(path)}
+
+
+def run_extract_test_assets(
+    root: str | None = None,
+    start_year: int = 1989,
+    end_year: int = 2026,
+) -> dict[str, Any]:
+    paths = load_paths(root)
+    manifest = base_manifest(paths.root, "extract-test-assets")
+    task = next(t for t in DEFAULT_TASKS if t.label == "ff_portfolios25")
+    start = f"{max(start_year, int((task.start or str(start_year))[:4]))}-01-01"
+    end = f"{min(end_year, int((task.end or str(end_year))[:4]))}-12-31"
+    with wrds_connection() as db:
+        df = raw_sql(db, _sql(task, start, end, None))
+    out = paths.raw / "wrds" / task.label / "part.parquet"
+    rec = _write_parquet(df, out)
+    rec.update({"label": task.label, "schema": task.schema, "table": task.table, "start": start, "end": end})
+    manifest.update(
+        {
+            "status": "ok",
+            "start_year": int(start_year),
+            "end_year": int(end_year),
+            "outputs": [rec],
+        }
+    )
+    write_json(paths.manifests / "extract_test_assets_manifest.json", manifest)
+    return manifest
 
 
 def run_extract_wrds(

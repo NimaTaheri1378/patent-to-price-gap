@@ -1,0 +1,24 @@
+{
+  "command": "extract-test-assets",
+  "created_utc": "2026-06-01T09:15:39+00:00",
+  "end_year": 2019,
+  "git_sha": null,
+  "outputs": [
+    {
+      "end": "2019-12-31",
+      "label": "ff_portfolios25",
+      "path": "/scratch/nt612/Github/Patent-to-Price Gap/data/raw/wrds/ff_portfolios25/part.parquet",
+      "rows": 108,
+      "schema": "ff_all",
+      "sha256": "2d7e0c9a417b7497d7fb43bbb8a317d6e1f85a81f676505a0386fc122cb6fb54",
+      "start": "2011-01-01",
+      "table": "portfolios25"
+    }
+  ],
+  "pid": 1494552,
+  "platform": "Linux-5.14.0-570.30.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.11 | packaged by Anaconda, Inc. | (main, Jun  5 2025, 13:09:17) [GCC 11.2.0]",
+  "root": "/scratch/nt612/Github/Patent-to-Price Gap",
+  "start_year": 2011,
+  "status": "ok"
+}
