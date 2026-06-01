@@ -642,6 +642,34 @@ def run_make_figures(root: str | None = None) -> dict:
                 _save_all(fig, fig_dir, "portfolio_risk_diagnostics", outputs)
                 plt.close(fig)
 
+    stability_path = paths.outputs / "tables" / "strategy_stability_summary.parquet"
+    if stability_path.exists():
+        stability = pd.read_parquet(stability_path)
+        required = {"strategy_label", "full_net_annualized", "worst_split_net_annualized", "last_split_net_annualized"}
+        if not stability.empty and required.issubset(stability.columns):
+            use = stability.copy()
+            for col in ["full_net_annualized", "worst_split_net_annualized", "last_split_net_annualized"]:
+                use[col] = pd.to_numeric(use[col], errors="coerce")
+            use = use.dropna(subset=["full_net_annualized", "worst_split_net_annualized"])
+            if not use.empty:
+                use["rank_score"] = use["full_net_annualized"] + use["worst_split_net_annualized"]
+                use = use.sort_values("rank_score").tail(10)
+                labels = [_wrap_axis_label(str(label), width=34) for label in use["strategy_label"]]
+                y = np.arange(len(use))
+                fig, ax = plt.subplots(figsize=(10.8, max(4.8, 0.42 * len(use) + 1.4)), constrained_layout=True)
+                width = 0.26
+                ax.barh(y + width, use["full_net_annualized"], height=width, label="Full OOS", color=np.where(use["full_net_annualized"] >= 0, "#2f6f5e", "#b35c44"))
+                ax.barh(y, use["last_split_net_annualized"], height=width, label="Late split", color="#4f7cac")
+                ax.barh(y - width, use["worst_split_net_annualized"], height=width, label="Worst split", color="#7f8c8d")
+                ax.axvline(0, color="black", lw=0.8)
+                ax.set_yticks(y)
+                ax.set_yticklabels(labels)
+                ax.set_title("Strategy Stability Across Out-of-Sample Splits")
+                ax.set_xlabel("Annualized net return")
+                ax.legend(frameon=False, fontsize=8, loc="best")
+                _save_all(fig, fig_dir, "strategy_stability_diagnostics", outputs)
+                plt.close(fig)
+
     cost_drag_path = paths.outputs / "tables" / "cost_drag_summary.parquet"
     if cost_drag_path.exists():
         cost_drag = pd.read_parquet(cost_drag_path)

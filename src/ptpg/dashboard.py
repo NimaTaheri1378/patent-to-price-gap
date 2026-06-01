@@ -283,6 +283,62 @@ def _risk_diagnostics_card(paths, include_js: bool) -> str:
     return f'<section class="card"><h2>Portfolio Risk</h2>{_fig_html(fig, include_js, "ptpg-portfolio-risk")}</section>'
 
 
+def _strategy_stability_card(paths, include_js: bool) -> str:
+    stability = _read_table(paths, "strategy_stability_summary")
+    required = {"strategy_label", "full_net_annualized", "worst_split_net_annualized", "last_split_net_annualized", "stable_positive"}
+    if stability.empty or not required.issubset(stability.columns):
+        return _empty_card("Strategy Stability", "No split-sample strategy-stability diagnostics found.")
+    use = stability.copy()
+    for col in ["full_net_annualized", "worst_split_net_annualized", "last_split_net_annualized"]:
+        use[col] = pd.to_numeric(use[col], errors="coerce")
+    use = use.dropna(subset=["full_net_annualized", "worst_split_net_annualized"])
+    if use.empty:
+        return _empty_card("Strategy Stability", "Strategy-stability rows were not plottable.")
+    use["rank_score"] = use["full_net_annualized"] + use["worst_split_net_annualized"]
+    use = use.sort_values("rank_score").tail(10)
+    labels = use["strategy_label"].map(_compact_model_selection_label)
+    custom = np.column_stack(
+        [
+            use["last_split_net_annualized"].fillna(np.nan),
+            pd.to_numeric(use.get("valid_split_count", pd.Series(np.nan, index=use.index)), errors="coerce").fillna(np.nan),
+            use["stable_positive"].astype(bool).astype(int),
+        ]
+    )
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            name="Full OOS",
+            x=use["full_net_annualized"],
+            y=labels,
+            orientation="h",
+            marker_color=_bar_colors(use["full_net_annualized"]),
+            customdata=custom,
+            hovertemplate="%{y}<br>Full OOS: %{x:.2%}<br>Late split: %{customdata[0]:.2%}<br>Splits: %{customdata[1]:.0f}<br>Stable positive: %{customdata[2]}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Worst split",
+            x=use["worst_split_net_annualized"],
+            y=labels,
+            orientation="h",
+            marker_color="#7f8c8d",
+            hovertemplate="%{y}<br>Worst split: %{x:.2%}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        title="Out-of-Sample Strategy Stability Across Split Periods",
+        xaxis_title="Annualized net return",
+        yaxis_title="",
+        barmode="group",
+        height=520,
+        margin=dict(l=230, r=30, t=55, b=55),
+        yaxis=dict(tickfont=dict(size=10), automargin=True),
+    )
+    fig.add_vline(x=0, line_width=1, line_color="#222")
+    return f'<section class="card"><h2>Strategy Stability</h2>{_fig_html(fig, include_js, "ptpg-strategy-stability")}</section>'
+
+
 def _cost_drag_card(paths, include_js: bool) -> str:
     summary = _read_table(paths, "cost_drag_summary")
     required = {"strategy_label", "cost_model", "cost_bps", "net_return_annualized", "gross_return_annualized"}
@@ -1120,6 +1176,7 @@ def run_build_dashboard(root: str | None = None) -> dict[str, Any]:
         _walk_forward_card(paths, include_js=False),
         _holding_period_card(paths, include_js=False),
         _risk_diagnostics_card(paths, include_js=False),
+        _strategy_stability_card(paths, include_js=False),
         _cost_drag_card(paths, include_js=False),
         _capacity_adv_card(paths, include_js=False),
         _factor_exposure_card(paths, include_js=False),

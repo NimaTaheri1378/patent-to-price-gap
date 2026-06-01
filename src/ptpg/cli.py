@@ -31,6 +31,7 @@ from .interpretability import run_model_interpretability
 from .model_selection import run_model_selection_diagnostics
 from .beta_neutral import run_beta_neutral_diagnostics
 from .industry_neutral import run_industry_neutral_diagnostics
+from .stability_diagnostics import run_strategy_stability_diagnostics
 from .pricing_errors import run_pricing_error_diagnostics
 from .channel_diagnostics import run_channel_diagnostics
 from .cost_drag import run_cost_drag_diagnostics
@@ -195,6 +196,11 @@ def main() -> None:
     industry_neutral.add_argument("--min-month-obs", type=int, default=200)
     industry_neutral.add_argument("--min-industry-obs", type=int, default=30)
     industry_neutral.add_argument("--cost-bps", type=float, default=10.0)
+    stability = sub.add_parser("strategy-stability-diagnostics", parents=[root_parent], help="Run split-sample stability diagnostics for implementable strategy streams")
+    stability.add_argument("--cutpoints", default="2017-12-31")
+    stability.add_argument("--min-periods", type=int, default=12)
+    stability.add_argument("--cost-bps", type=float, default=10.0)
+    stability.add_argument("--exclude-selected", action="store_true", help="Do not include pre-holdout selected strategy streams")
     pricing = sub.add_parser("pricing-error-diagnostics", parents=[root_parent], help="Run French test-asset pricing-error diagnostics")
     pricing.add_argument("--min-months", type=int, default=60)
     channel = sub.add_parser("channel-diagnostics", parents=[root_parent], help="Run attention and intangibility channel diagnostics")
@@ -357,6 +363,16 @@ def main() -> None:
                 min_month_obs=args.min_month_obs,
                 min_industry_obs=args.min_industry_obs,
                 cost_bps=args.cost_bps,
+            )
+        )
+    elif args.cmd == "strategy-stability-diagnostics":
+        _print(
+            run_strategy_stability_diagnostics(
+                root,
+                cutpoints=args.cutpoints,
+                min_periods=args.min_periods,
+                cost_bps=args.cost_bps,
+                include_selected=not args.exclude_selected,
             )
         )
     elif args.cmd == "pricing-error-diagnostics":
